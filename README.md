@@ -12,7 +12,7 @@ Get the files from [Releases](https://github.com/lyzio/TVgotchi/releases).
 ### Ready SD card image
 1. Write `tvgotchi_*.img.xz` to the SD card with Raspberry Pi Imager ("Use custom").
 2. Put the card in the Pi and power it. The first start takes a while.
-3. Connect to the Wi-Fi network **TVgotchi** (the password is on the screen) and open http://10.42.0.1:8080.
+3. Connect to the Wi-Fi network **TVgotchi** (the password is on the screen) and open http://10.42.0.1.
 
 The image has no user login or SSH, and its Wi-Fi country is Sweden.
 Screen options are in `tvgotchi.txt` on the boot partition.

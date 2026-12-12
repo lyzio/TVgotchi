@@ -341,7 +341,7 @@ def setup_screen(language, password):
     _centred(d,8,line1,17); _centred(d,31,line2,13); _centred(d,47,line3,13)
     d.rounded_rectangle((16,68,248,148),10,outline=0,width=2)
     _centred(d,76,f'{network}: TVgotchi',14); _centred(d,99,f'{key}: {password}',14)
-    _centred(d,124,'http://10.42.0.1:8080',13); _centred(d,157,skip,11)
+    _centred(d,124,'http://10.42.0.1',13); _centred(d,157,skip,11)
     _corners(d)
     return _finish(img)
 
