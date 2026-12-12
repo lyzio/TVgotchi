@@ -100,9 +100,9 @@ class ButtonsTest(Base):
 
     def test_menu(self):
         self.g.double()
-        self.assertEqual(self.rows(), ['Vacation: start', 'Back', 'Shut down'])
+        self.assertEqual(self.rows(), ['Vacation: start', 'Update', 'Back', 'Shut down'])
         self.g.press('right'); self.assertEqual(self.status()['extra']['index'], 1)
-        self.g.press('left'); self.g.press('left'); self.assertEqual(self.status()['extra']['index'], 2)
+        self.g.press('left'); self.g.press('left'); self.assertEqual(self.status()['extra']['index'], 3)
         self.g.press('right'); self.g.double()
         self.assertEqual((self.status()['view'], self.status()['vacation']), ('pet', True))
 

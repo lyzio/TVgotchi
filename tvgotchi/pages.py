@@ -31,7 +31,10 @@ L = {
             reset_ask='Erase everything: companion, settings, dates, code and Wi-Fi?',
             code='Code', choose='Choose a code', choose_hint='At least 4 characters. You need it to open this page.',
             login='Enter your code', open='Open', wrong='Wrong code', wait='Too many tries. Wait a minute.',
-            test='Test controls', hour='+1 hour', day='+1 day', news='💬 Messages', offline='📶 No Wi-Fi',
+            test='Test controls', upd='Update', ver='Installed version', check='Check for update', install='Update now',
+            latest='You have the newest version.', avail='Version {v} is available.', noweb='Could not reach GitHub. Check the internet.',
+            installing='Updating. This takes a few minutes, do not unplug.', ufail='The update failed. Try again.',
+            only_pi='Installing only works on the TVgotchi itself.', install_ask='Update now?', hour='+1 hour', day='+1 day', news='💬 Messages', offline='📶 No Wi-Fi',
             star='Star', astronaut='Astronaut', planet='Planet', dog='Space dog'),
  'es': dict(sim='Pantalla', admin='Ajustes', feed='Dar de comer', pet='Mimar', double='Doble clic en un botón para el menú',
             name='Tu nombre', name_hint='Para que sepa quién eres', birthday='Mi cumpleaños',
@@ -59,7 +62,10 @@ L = {
             reset_ask='¿Borrar todo: compañía, ajustes, fechas, código y wifi?',
             code='Código', choose='Elige un código', choose_hint='Mínimo 4 caracteres. Lo necesitas para abrir esta página.',
             login='Escribe tu código', open='Entrar', wrong='Código incorrecto', wait='Demasiados intentos. Espera un minuto.',
-            test='Pruebas', hour='+1 hora', day='+1 día', news='💬 Mensajes', offline='📶 Sin wifi',
+            test='Pruebas', upd='Actualizar', ver='Versión instalada', check='Buscar actualización', install='Actualizar ahora',
+            latest='Ya tienes la última versión.', avail='Hay versión {v}.', noweb='No se pudo conectar con GitHub. Revisa internet.',
+            installing='Actualizando. Tarda unos minutos, no lo desenchufes.', ufail='La actualización ha fallado. Inténtalo de nuevo.',
+            only_pi='Instalar solo funciona en el propio TVgotchi.', install_ask='¿Actualizar ahora?', hour='+1 hora', day='+1 día', news='💬 Mensajes', offline='📶 Sin wifi',
             star='Estrella', astronaut='Astronauta', planet='Planeta', dog='Perro espacial'),
 }
 
@@ -227,7 +233,23 @@ def _wifi(t, networks):
             f'<input type="password" name="password" placeholder="{t["password"]}">'
             f'<button>{t["connect"]}</button></form><p class="hint">{t["wifi_hint"]}</p></div>')
 
-def admin(s, saved=False, networks=None, on_pi=False):
+def _update(t, u):
+    state = u['state']
+    out = f'<p class="hint">{t["ver"]}: {escape(u["current"])}</p>'
+    if state == 'installing':
+        return out + f'<p class="ok">{t["installing"]}</p><script>setTimeout(()=>location.reload(),15000)</script>'
+    if state == 'latest':
+        out += f'<p class="ok">✓ {t["latest"]}</p>'
+    elif state in ('offline', 'failed'):
+        out += f'<p class="bad">{t["noweb" if state == "offline" else "ufail"]}</p>'
+    elif state == 'available':
+        out += f'<p class="ok">{t["avail"].format(v=escape(u["version"]))}</p>'
+        if u['can_install']:
+            return out + _button_form('/update/install', t['install'], t['install_ask'])
+        out += f'<p class="hint">{t["only_pi"]}</p>'
+    return out + _button_form('/update/check', t['check'])
+
+def admin(s, saved=False, networks=None, on_pi=False, updates=None):
     t = L[s['language']]
     if s['armed']:
         gift = (f'<p class="ok">✓ {t["armed"]}</p>'
@@ -239,6 +261,8 @@ def admin(s, saved=False, networks=None, on_pi=False):
         (f'<p class="ok">✓ {t["saved"]}</p>' if saved else '')
         + _main_form(t, s) + '<div class="cols">' + _dates(t, s['dates'])
         + (_wifi(t, networks) if networks is not None else '')
+        + (f'<div class="card" id="update"><label class="title">{t["upd"]}</label>{_update(t, updates)}</div>'
+           if updates else '')
         + f'<div class="card"><label class="title">{t["gift"]}</label>{gift}</div>'
         + '<div class="card">' + _button_form('/shutdown', '⏻ ' + t['off'], t['off_ask'])
         + _button_form('/reset', t['reset'], t['reset_ask'], 'danger') + '</div></div>'

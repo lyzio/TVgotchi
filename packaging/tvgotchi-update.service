@@ -1,0 +1,10 @@
+[Unit]
+Description=TVgotchi update
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PYTHONPATH=/usr/lib/tvgotchi:/usr/lib/tvgotchi/vendor
+ExecStart=/usr/bin/python3 -B -m tvgotchi.update
+TimeoutStartSec=30min

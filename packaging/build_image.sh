@@ -81,6 +81,8 @@ print('TVgotchi starts in the image')
 CHECK
 chroot "$MNT" env PYTHONPATH=/usr/lib/tvgotchi:/usr/lib/tvgotchi/vendor python3 -B /tmp/check.py
 chroot "$MNT" systemctl is-enabled tvgotchi.service
+chroot "$MNT" systemd-analyze verify /usr/lib/systemd/system/tvgotchi-update.service
+chroot "$MNT" env PYTHONPATH=/usr/lib/tvgotchi:/usr/lib/tvgotchi/vendor python3 -B -c 'from tvgotchi import update; print("version", update.current())'
 grep -q '^dtparam=spi=on' "$MNT/boot/firmware/config.txt"
 
 rm "$MNT/tmp/tvgotchi.deb" "$MNT/tmp/check.py" "$MNT/tmp/check.db" "$MNT/usr/sbin/policy-rc.d"

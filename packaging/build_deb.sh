@@ -8,7 +8,7 @@ ROOT=$WORK/root
 APP=$ROOT/usr/lib/tvgotchi
 mkdir -p "$APP/vendor" "$ROOT/DEBIAN" "$ROOT/usr/lib/systemd/system" "$ROOT/etc/polkit-1/rules.d" "$ROOT/etc/default" dist
 
-cp -r tvgotchi "$APP/"
+cp -r tvgotchi VERSION "$APP/"
 find "$APP" -name __pycache__ -exec rm -rf {} +
 
 # Pure Python libraries that are not (all) in Raspberry Pi OS
@@ -21,7 +21,7 @@ git clone --quiet --depth 1 --filter=blob:none --sparse https://github.com/waves
 git -C "$WORK/epaper" sparse-checkout set RaspberryPi_JetsonNano/python/lib/waveshare_epd
 cp -r "$WORK/epaper/RaspberryPi_JetsonNano/python/lib/waveshare_epd" "$APP/vendor/"
 
-cp packaging/tvgotchi.service "$ROOT/usr/lib/systemd/system/"
+cp packaging/tvgotchi.service packaging/tvgotchi-update.service "$ROOT/usr/lib/systemd/system/"
 cp packaging/50-tvgotchi.rules "$ROOT/etc/polkit-1/rules.d/"
 cp packaging/default "$ROOT/etc/default/tvgotchi"
 echo /etc/default/tvgotchi > "$ROOT/DEBIAN/conffiles"

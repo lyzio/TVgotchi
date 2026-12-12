@@ -3,7 +3,7 @@ import hashlib, hmac, json, os, secrets, sqlite3, threading, time
 from datetime import date, datetime
 from zoneinfo import ZoneInfo, available_timezones
 
-from . import news, sky
+from . import news, sky, update
 from .sprites import CHARACTERS
 
 MINUTE, HOUR, DAY = 60, 3600, 86400
@@ -27,11 +27,11 @@ TEXT = {
     'en': {'hungry': "I'm a bit hungry, {name}...", 'lonely': 'Cuddle me, {name}?',
            'fed': 'Yum! Thank you, {name}!', 'petted': 'Aww, that was nice!', 'hello': 'Hello {name}!',
            'vac_start': 'Vacation: start', 'vac_stop': 'Vacation: stop', 'wifi': 'Show Wi-Fi details',
-           'back': 'Back', 'off': 'Shut down'},
+           'update': 'Update', 'back': 'Back', 'off': 'Shut down'},
     'es': {'hungry': 'Tengo hambre, {name}...', 'lonely': '¿Me das un mimo, {name}?',
            'fed': '¡Qué rico! ¡Gracias, {name}!', 'petted': '¡Qué gusto!', 'hello': '¡Hola {name}!',
            'vac_start': 'Vacaciones: activar', 'vac_stop': 'Vacaciones: parar', 'wifi': 'Ver datos del wifi',
-           'back': 'Volver', 'off': 'Apagar'},
+           'update': 'Actualizar', 'back': 'Volver', 'off': 'Apagar'},
 }
 DEFAULTS = {
     # who and what
@@ -83,6 +83,8 @@ class Game:
         self.offline, self.dismissed = False, False       # the Wi-Fi start screen
         self.menu = None                                  # [selected row, closes at]
         self.shutting_down = False
+        self.updater = update.Updater(fetch=fetch)
+        self.updating = None                              # the update screen: [selected row, closes at]
         self.on_shutdown = lambda: None
         self.on_reset = lambda: None                      # forget Wi-Fi networks on the Pi
         with self.db:
@@ -139,6 +141,11 @@ class Game:
             self._save(s)
             if self.menu and self.clock() >= self.menu[1]:
                 self.menu = None
+            if self.updating:
+                if self.updater.poll() == 'installing':
+                    self.updating[1] = self.clock() + MENU_TIMEOUT
+                elif self.clock() >= self.updating[1]:
+                    self.updating = None
         now, t, name = self.clock(), TEXT[s['language']], s['name']
         stage = stage_of(s['age'])
         alive = stage != 'egg'
@@ -156,6 +163,10 @@ class Game:
             view, extra = 'welcome', s['startup_message'] or fill(t['hello'])
         elif self.offline and not self.dismissed:
             view, extra = 'setup', self.hotspot_password()
+        elif self.updating:
+            view = 'update'
+            extra = {'state': self.updater.state, 'version': self.updater.version, 'index': self.updating[0],
+                     'can_install': self.updater.can_install}
         elif self.menu:
             view = 'menu'
             extra = {'items': [label for _, label in self._menu_items(s)], 'index': self.menu[0]}
@@ -202,6 +213,11 @@ class Game:
                 s['welcome'] = 0
             elif self.offline and not self.dismissed:
                 pass                                        # only a double click closes this one
+            elif self.updating:
+                if self.updater.state == 'available' and self.updater.can_install:
+                    self.updating = [1 - self.updating[0], now + MENU_TIMEOUT]
+                elif self.updater.state not in ('checking', 'installing'):
+                    self.updating = None
             elif self.menu:
                 count = len(self._menu_items(s))
                 self.menu = [(self.menu[0] + (1 if side == 'right' else -1)) % count, now + MENU_TIMEOUT]
@@ -237,6 +253,12 @@ class Game:
                 s['welcome'] = 0
             elif self.offline and not self.dismissed:
                 self.dismissed = True
+            elif self.updating:
+                if self.updater.state != 'installing':
+                    if self.updater.state == 'available' and self.updating[0] == 0:
+                        self.updater.install()                  # does nothing where it cannot install
+                    if self.updater.state not in ('installing', 'failed'):
+                        self.updating = None
             elif self.menu:
                 action = self._menu_items(s)[self.menu[0]][0]
                 self.menu = None
@@ -246,6 +268,9 @@ class Game:
                     s.update(vacation=0, vacation_until=0.0)
                 elif action == 'wifi':
                     self.dismissed = False
+                elif action == 'update':
+                    self.updating = [0, now + MENU_TIMEOUT]
+                    self.updater.check_in_background()
             else:
                 self.menu = [0, now + MENU_TIMEOUT]
             self._save(s)
@@ -254,7 +279,7 @@ class Game:
 
     def _menu_items(self, s):
         t = TEXT[s['language']]
-        keys = ['vac_stop' if s['vacation'] else 'vac_start'] + (['wifi'] if self.offline else []) + ['back', 'off']
+        keys = ['vac_stop' if s['vacation'] else 'vac_start'] + (['wifi'] if self.offline else []) + ['update', 'back', 'off']
         return [(k, t[k]) for k in keys]
 
     def set_offline(self, offline):
@@ -264,6 +289,8 @@ class Game:
             self.offline = offline
 
     def shutdown(self):
+        if self.updater.poll() == 'installing':             # never cut the power mid-update
+            return
         self.shutting_down = True
         self.on_shutdown()
 

@@ -1,9 +1,9 @@
 """Run with: python3 -m tvgotchi [--lan]"""
-import argparse, io, subprocess, threading, time
+import argparse, io, os, subprocess, threading, time
 from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
-from . import pages, sprites
+from . import pages, sprites, update
 from .game import Game, HOUR, DAY
 
 SETTINGS = ('name', 'birthday', 'startup_message', 'character', 'language', 'timezone', 'vacation_days',
@@ -60,7 +60,11 @@ def make_server(game, host, port, wifi=None, on_pi=False):
             if url.path == '/':
                 self.send(pages.simulator(game.status(), on_pi))
             elif url.path == '/admin':
-                self.send(pages.admin(game.settings(), 'saved' in query, wifi.networks() if wifi else None, on_pi))
+                u = game.updater
+                updates = {'state': u.poll(), 'version': u.version, 'current': update.current(),
+                           'can_install': u.can_install}
+                self.send(pages.admin(game.settings(), 'saved' in query, wifi.networks() if wifi else None, on_pi,
+                                      updates))
             elif url.path == '/screen.png':
                 frame = query.get('frame', ['0'])[0]
                 frame = int(frame) if frame in ('0', '1', '2') else 0
@@ -135,6 +139,12 @@ def make_server(game, host, port, wifi=None, on_pi=False):
             elif path == '/arm':
                 game.arm(bool(form.get('on')))
                 return self.redirect('/admin')
+            elif path == '/update/check':
+                game.updater.check()
+                return self.redirect('/admin#update')
+            elif path == '/update/install':
+                game.updater.install()
+                return self.redirect('/admin#update')
             elif path == '/shutdown':
                 game.shutdown()
                 return self.redirect('/')
@@ -189,6 +199,7 @@ def main():
         if game.fresh_start:
             wifi.forget_all()
         threading.Thread(target=wifi.watch, daemon=True).start()
+        game.updater.can_install = os.path.exists('/usr/lib/systemd/system/' + update.UNIT)
         buttons = device.start(game, a.feed_pin, a.pet_pin, wifi, a.screen, a.partial)
     server = make_server(game, '0.0.0.0' if a.lan else '127.0.0.1', a.port, wifi, a.pi)
     threading.Thread(target=keep_fresh, args=(game, a.pi), daemon=True).start()

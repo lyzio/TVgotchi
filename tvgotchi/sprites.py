@@ -367,11 +367,12 @@ MENU_HELP={'en':'Right: down   Left: up   Double: choose','es':'Der: bajar  Izq:
 def menu_screen(language, items, index):
     img,d=_canvas()
     _centred(d,8,'Menu' if language=='en' else 'Menú',17)
+    step,high,size=(29,24,14) if len(items)<=4 else (24,21,13)
     for i,label in enumerate(items):
-        y=36+i*29
+        y=(36 if len(items)<=4 else 32)+i*step
         chosen=i==index
-        d.rounded_rectangle((20,y,244,y+24),8,fill=0 if chosen else 255,outline=0,width=2)
-        d.text((34,y+4),label,font=_font(14),fill=255 if chosen else 0)
+        d.rounded_rectangle((20,y,244,y+high),8,fill=0 if chosen else 255,outline=0,width=2)
+        d.text((34,y+(high-size)//2-1),label,font=_font(size),fill=255 if chosen else 0)
     _centred(d,160,MENU_HELP[language],10)
     return _finish(img)
 
@@ -381,6 +382,29 @@ def goodbye_screen(language):
           'es':('¡Buenas noches!','Espera 30 segundos','antes de desenchufarme.')}[language]
     _centred(d,46,text[0],24); _centred(d,92,text[1],15); _centred(d,114,text[2],15)
     _corners(d)
+    return _finish(img)
+
+UPDATE_TEXT={
+    'en':{'title':'Update','checking':'Searching...','latest':'You have the newest version.','offline':'No internet.',
+          'failed':'The update failed.','installing':'Updating...','wait':'Do not unplug me.','available':'Version {v} is here!',
+          'yes':'Update','back':'Back','close':'Press a button'},
+    'es':{'title':'Actualizar','checking':'Buscando...','latest':'Ya tienes la última versión.','offline':'Sin internet.',
+          'failed':'La actualización ha fallado.','installing':'Actualizando...','wait':'No me desenchufes.','available':'¡Hay versión {v}!',
+          'yes':'Actualizar','back':'Volver','close':'Pulsa un botón'},
+}
+
+def update_screen(language, info):
+    img,d=_canvas(); t=UPDATE_TEXT[language]; state=info['state']
+    _centred(d,8,t['title'],17)
+    _centred(d,50,t[state if state in t else 'checking'].format(v=info['version']),16)
+    if state=='installing': _centred(d,84,t['wait'],15)
+    elif state=='available' and info['can_install']:
+        for i,label in enumerate((t['yes'],t['back'])):
+            y=92+i*29; chosen=i==info['index']
+            d.rounded_rectangle((20,y,244,y+24),8,fill=0 if chosen else 255,outline=0,width=2)
+            d.text((34,y+4),label,font=_font(14),fill=255 if chosen else 0)
+        _centred(d,160,MENU_HELP[language],10)
+    elif state!='checking': _centred(d,160,t['close'],10)
     return _finish(img)
 
 def birthday_screen(character, language, name, frame=0):
@@ -440,5 +464,6 @@ def screen(status, frame=0):
     if view=='welcome': return welcome_screen(character,language,extra)
     if view=='menu': return menu_screen(language,extra['items'],extra['index'])
     if view=='goodbye': return goodbye_screen(language)
+    if view=='update': return update_screen(language,extra)
     if view=='birthday': return birthday_screen(character,language,status['name'],frame)
     return render(character,status['stage'],status['mood'],frame,status['say'])

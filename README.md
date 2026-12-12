@@ -24,6 +24,10 @@ Screen options are in `tvgotchi.txt` on the boot partition.
 
 Screen options are in `/etc/default/tvgotchi`.
 
+## Update
+Settings page (or the button menu) → Update. It needs internet, installs the newest release from GitHub
+and keeps the companion and your settings. Only with the `.deb` package or the SD card image.
+
 ## Screen
 The default is a 2.7" V2 screen **without** partial refresh. Add `--partial` for movement,
 or `--screen v1` for the older screen.
