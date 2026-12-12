@@ -1,0 +1,11 @@
+Package: tvgotchi
+Version: @VERSION@
+Architecture: all
+Maintainer: lyzio <lyzio@users.noreply.github.com>
+Depends: python3 (>= 3.11), python3-pil, python3-gpiozero, python3-lgpio, python3-spidev, python3-sgp4, fonts-dejavu-core, network-manager, polkitd, rfkill, tzdata, adduser
+Section: games
+Priority: optional
+Homepage: https://github.com/lyzio/TVgotchi
+Description: e-ink tamagotchi for Raspberry Pi
+ A space friend who DJs, gets hungry and grows up, with a local web page
+ for its settings.

@@ -1,0 +1,4 @@
+# Options for TVgotchi. Restart with: sudo systemctl restart tvgotchi
+#   --partial     the screen is a V2 with partial refresh (movement)
+#   --screen v1   older 2.7" screen
+OPTIONS=

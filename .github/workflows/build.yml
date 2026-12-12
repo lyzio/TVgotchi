@@ -1,0 +1,51 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.13'}
+      - run: sudo apt-get update && sudo apt-get install -y fonts-dejavu-core
+      - run: pip install -r requirements.txt
+      - run: python -m unittest
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: '3.13'}
+      - run: sh packaging/build_deb.sh
+      - run: sudo WIFI_COUNTRY=SE sh packaging/build_image.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tvgotchi
+          path: |
+            dist/*.deb
+            dist/*.img.xz
+          compression-level: 0
+      # A release is published once per version number (the VERSION file)
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(cat VERSION)
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"
+          else
+            gh release create "v$VERSION" dist/*.deb dist/*.img.xz --target "$GITHUB_SHA" \
+              --title "TVgotchi $VERSION" --notes-file packaging/release-notes.md --prerelease
+          fi

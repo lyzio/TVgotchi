@@ -1,0 +1,19 @@
+[Unit]
+Description=TVgotchi
+After=NetworkManager.service
+
+[Service]
+User=tvgotchi
+StateDirectory=tvgotchi
+WorkingDirectory=/var/lib/tvgotchi
+Environment=PYTHONPATH=/usr/lib/tvgotchi:/usr/lib/tvgotchi/vendor
+EnvironmentFile=-/etc/default/tvgotchi
+# The same setting on the boot partition of the SD card, editable from any computer
+EnvironmentFile=-/boot/firmware/tvgotchi.txt
+ExecStartPre=-+/usr/sbin/rfkill unblock wifi
+ExecStart=/usr/bin/python3 -m tvgotchi --pi --lan --db /var/lib/tvgotchi/tvgotchi.db $OPTIONS
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
