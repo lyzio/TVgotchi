@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write        # to publish releases
 
 jobs:
   build:
@@ -22,7 +22,33 @@ jobs:
       - name: Compile for the ESP32
         working-directory: firmware
         run: pio run
+      # One file for the first install over USB (write at address 0), one with only the program.
+      - name: Collect the program files
+        working-directory: firmware
+        run: |
+          pip install esptool==4.8.1
+          out=.pio/build/esp32
+          mkdir dist
+          esptool.py --chip esp32 merge_bin -o dist/tvgotchi-full.bin --flash_mode dio --flash_size 4MB \
+            0x1000 $out/bootloader.bin 0x8000 $out/partitions.bin \
+            0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 $out/firmware.bin
+          cp $out/firmware.bin dist/tvgotchi-app.bin
       - uses: actions/upload-artifact@v4
         with:
           name: tvgotchi-firmware
-          path: firmware/.pio/build/esp32/*.bin
+          path: firmware/dist/*.bin
+      # A release is published once per version number (firmware/VERSION)
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(cat firmware/VERSION)
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "v$VERSION is already released"
+          else
+            gh release create "v$VERSION" firmware/dist/*.bin --target "$GITHUB_SHA" \
+              --title "TVgotchi $VERSION (ESP32)" --prerelease \
+              --notes "For the ESP32. Not yet tested on hardware. First install: write tvgotchi-full.bin at address 0 over USB."
+          fi
