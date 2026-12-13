@@ -2,6 +2,9 @@
 #include "feeds.h"
 #include "store.h"
 #include "phrases.h"
+#include "events.h"
+#include "feeds.h"
+#include <cstring>
 #include <set>
 #include <string>
 #include <cmath>
@@ -126,6 +129,20 @@ int main() {
   { Game g = fresh(t0); g.s.character = "astronaut"; bool station = false;   // no pass, nothing made up
     for (int i = 0; i < 100; i++) { g.press(FEED, t0 + HOUR_S + i); station = station || g.s.say.find("station") != std::string::npos; }
     CHECK(!station); }
+
+  { Game g = fresh(t0); double solstice = 1797850800; bool replied = false;   // 21 December 2026, noon in Sweden
+    for (int i = 0; i < 40; i++) { g.press(FEED, solstice + i); replied = replied || g.s.say.find("solstice") != std::string::npos; }
+    CHECK(replied);
+    std::string all; for (const std::string &m : messages(g.s, g.c, solstice)) all += m + "|";
+    CHECK(all.find("Today: Winter solstice") != std::string::npos);
+    CHECK(all.find("Tomorrow: Ursid") != std::string::npos);
+    CHECK(skyEvents(g.s, "2027-08-02", "08:00").size() == 1);    // the eclipse, before it happens
+    CHECK(skyEvents(g.s, "2027-08-02", "14:00").empty()); }
+
+  { for (const SkyEvent &e : SKY_EVENTS) for (int es = 0; es < 2; es++) {     // every event fits in the bubble
+      size_t n = strlen(es ? "Ma\xc3\xb1""ana: " : "Tomorrow: ") + strlen(SKY_EVENT_TEXT[e.kind][es]) + (*e.time ? 6 : 0);
+      for (const char *p = SKY_EVENT_TEXT[e.kind][es]; *p; p++) n -= (*p & 0xC0) == 0x80;
+      CHECK(n <= 48); } }
 
   { size_t longest = 0;                                     // every line must fit in the speech bubble
     for (auto &character : VOICES) for (const Voice &v : character) {

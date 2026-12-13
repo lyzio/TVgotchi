@@ -31,7 +31,12 @@ The order of the keys on the screen board is not checked. Swap the numbers in `c
 ## What they say
 Each character has its own lines in English and Spanish, picked at random: `lib/core/phrases.h`.
 Replies to food or a cuddle are sometimes about something else:
-the weather (cold, warm, rain or snow), a space station pass later the same day, or the moon phase.
+the weather (cold, warm, rain or snow), a space station pass later the same day, the moon phase, or a sky event that day.
+
+## Sky events
+Meteor showers, eclipses seen from Stockholm, solstices and equinoxes, supermoons, and Mars, Jupiter and Saturn
+at their brightest. The pet mentions them the day before and on the day. They are calculated for December 2026
+to 2030 by `tools/make_events.py` and built into the program; eclipse times are Swedish time.
 
 ## Limitations
 - It sleeps between key presses. Weather, calendar and training are fetched every 30 minutes.

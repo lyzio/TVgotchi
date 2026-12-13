@@ -41,6 +41,11 @@ std::string Game::reply(Key key, double now) {
   const char *const *lines = key == FEED ? v.fed : v.petted;
   int count = 6;
   std::string time;
+  std::vector<std::string> sky = skyEvents(s, localFormat(now, "%Y-%m-%d"), localFormat(now, "%H:%M"));
+  if (!sky.empty() && roll() % 3 == 0) {
+    std::string line = std::string(TEXTS[s.language == "es"].today) + ": " + sky[roll() % sky.size()];
+    if (line != s.say) return line;
+  }
   uint32_t topic = roll() % 6;  // 0-1 weather, 2 station, 3 moon, otherwise the meal or the cuddle
   if (const Sample *w = topic < 2 ? currentWeather(c, now) : nullptr) {
     int code = w->code;

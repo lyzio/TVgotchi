@@ -39,6 +39,8 @@ class IcsReader {
 };
 
 std::string fill(const std::string &text, const std::string &name);
+// Sky events (events.h) on the given day, as text in the chosen language. Timed ones drop out once passed.
+std::vector<std::string> skyEvents(const State &s, const std::string &day, const std::string &clock);
 std::vector<std::string> messages(const State &s, const Cache &c, double now);
 
 }  // namespace tv

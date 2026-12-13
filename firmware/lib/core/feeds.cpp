@@ -1,5 +1,6 @@
 #include "feeds.h"
 #include "text.h"
+#include "events.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -286,6 +287,17 @@ std::string fill(const std::string &text, const std::string &name) {
   return out;
 }
 
+std::vector<std::string> skyEvents(const State &s, const std::string &day, const std::string &clock) {
+  std::vector<std::string> out;
+  for (const SkyEvent &e : SKY_EVENTS) {
+    if (day != e.day || (*e.time && clock > e.time)) continue;
+    std::string m = SKY_EVENT_TEXT[e.kind][s.language == "es"];
+    if (*e.time) m += std::string(" ") + e.time;
+    out.push_back(m);
+  }
+  return out;
+}
+
 std::vector<std::string> messages(const State &s, const Cache &c, double now) {
   int lang = s.language == "es" ? 1 : 0;
   const Text &t = TEXTS[lang];
@@ -300,6 +312,8 @@ std::vector<std::string> messages(const State &s, const Cache &c, double now) {
     bool isNext = d.yearly ? d.day.substr(5) == tomorrow.substr(5) : d.day == tomorrow;
     if (isToday || isNext) out.push_back(std::string(isToday ? t.today : t.tomorrow) + ": " + d.text);
   }
+  for (const std::string &e : skyEvents(s, today, clock)) out.push_back(std::string(t.today) + ": " + e);
+  for (const std::string &e : skyEvents(s, tomorrow, "")) out.push_back(std::string(t.tomorrow) + ": " + e);
   for (const Event &e : c.events) {
     if (e.day != today && e.day != tomorrow) continue;
     if (e.day == today && !e.time.empty() && e.time < clock) continue;
