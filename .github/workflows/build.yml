@@ -15,6 +15,9 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with: {python-version: '3.13'}
+      - name: The version number is the same everywhere
+        working-directory: firmware
+        run: grep -q "TV_VERSION \"$(cat VERSION)\"" include/config.h
       - name: Test the rules
         working-directory: firmware
         run: g++ -std=c++11 -Wall -Ilib/core lib/core/*.cpp test/test_core.cpp -o /tmp/t && /tmp/t

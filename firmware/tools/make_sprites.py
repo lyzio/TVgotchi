@@ -2,7 +2,7 @@
 
     python3 firmware/tools/make_sprites.py        (needs Pillow and the DejaVu fonts)
 """
-import os, sys
+import io, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import ImageDraw, ImageOps
@@ -59,7 +59,16 @@ chars, stages, moods = sprites.CHARACTERS, sprites.STAGES, ('normal', 'happy', '
 pet = [add(sprites.render(c, s, m, 0, 'x' if talk else None))
        for c in chars for s in stages for m in moods for talk in (False, True)]
 birthday = [add(sprites.birthday_screen(c, 'en', '', 0)) for c in chars]
-welcome = [add(sprites.welcome_screen(c, lang, '')) for c in chars for lang in ('en', 'es')]
+welcome = [add(sprites.welcome_screen(c, lang, '', False)) for c in chars for lang in ('en', 'es')]
+# the two other steps of the little hop after food or a cuddle
+move = [add(sprites.render(c, s, 'happy', f, 'x')) for c in chars for s in stages for f in (1, 2)]
+
+def preview(character):                      # the figure on the settings page, as a small BMP file
+    img = sprites.render(character, 'adult').convert('L').crop((46, 0, 218, 140)).convert('1', dither=0)
+    out = io.BytesIO()
+    img.save(out, 'BMP')
+    return out.getvalue()
+previews = [preview(c) for c in chars]
 
 with open(os.path.join(HERE, '..', 'src', 'sprites_data.h'), 'w') as f:
     f.write('// Made by tools/make_sprites.py. Do not edit.\n#pragma once\n#include <Arduino.h>\n\n'
@@ -71,4 +80,8 @@ with open(os.path.join(HERE, '..', 'src', 'sprites_data.h'), 'w') as f:
     table('PET', pet)              # [character][stage][mood][talking]
     table('BIRTHDAY', birthday)    # [character]
     table('WELCOME', welcome)      # [character][language]
+    table('MOVE', move)            # [character][stage][step]
+    for i, b in enumerate(previews):
+        f.write(f'static const uint8_t PREVIEW{i}[] PROGMEM = {{{",".join(map(str, b))}}};\n')
+    table('PREVIEW', [f'PREVIEW{i}' for i in range(len(previews))])
 print(len(blobs), 'pictures,', sum(map(len, blobs)) // 1024, 'kB')

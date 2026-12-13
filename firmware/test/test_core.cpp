@@ -50,7 +50,7 @@ int main() {
     g.screen(t0 + 30 * DAY_S);
     CHECK(!g.s.vacation); CHECK(std::fabs(g.s.age - 2 * DAY_S) < 1); }
 
-  { Game g = fresh(t0); g.s.name = "Ana"; g.s.armed = true; g.start(t0 + 100);
+  { Game g = fresh(t0); g.s.name = "Ana"; g.prepare(t0 + 100);
     Screen a = g.screen(t0 + 100); CHECK(a.view == V_WELCOME); CHECK(a.say == "Hello Ana!");
     g.press(FEED, t0 + 101); CHECK(g.screen(t0 + 101).view == V_PET); }
 
@@ -58,6 +58,7 @@ int main() {
     g.press(FEED, t0); CHECK(g.screen(t0).index == 1);
     CHECK(g.press(MENU, t0) == OPEN_SETTINGS); CHECK(g.screen(t0).view == V_PET);
     g.press(MENU, t0); g.press(CUDDLE, t0); CHECK(g.press(MENU, t0) == TURN_OFF);
+    g.press(MENU, t0); g.press(FEED, t0); g.press(FEED, t0); CHECK(g.press(MENU, t0) == OPEN_HOTSPOT);
     g.press(MENU, t0); g.press(MENU, t0); CHECK(g.s.vacation);
     g.press(MENU, t0); CHECK(g.screen(t0 + 61).view == V_PET); }
 
@@ -151,6 +152,22 @@ int main() {
         size_t n = 0; for (const char *p = all[i]; *p; p++) n += (*p & 0xC0) != 0x80;
         longest = n > longest ? n : longest; } }
     CHECK(longest <= 48); }
+
+  { Game g = fresh(t0);                                     // a year old: a week of goodbye, then an egg
+    Screen a = g.screen(t0 + OLD_AT + 1); CHECK(a.stage == ADULT); CHECK(g.s.farewell == FAREWELL);
+    CHECK(farewellLine(g.s) == "I'm old now... my time is near. A new egg comes in 7 days.");
+    CHECK(g.screen(t0 + OLD_AT + 6 * DAY_S).stage == ADULT);
+    CHECK(g.screen(t0 + OLD_AT + 8 * DAY_S).stage == EGG); CHECK(g.s.farewell == 0); }
+
+  { Game g = fresh(t0); g.setCharacter("dog", t0 + 60); CHECK(g.s.character == "dog"); CHECK(g.s.farewell == 0); }  // an egg
+  { Game g = fresh(t0); g.setCharacter("dog", t0 + DAY_S); CHECK(g.s.character == "star"); CHECK(g.s.farewell == FAREWELL);
+    g.setCharacter("star", t0 + DAY_S + 1); CHECK(g.s.farewell == 0); CHECK(g.s.nextCharacter.empty());
+    g.setCharacter("dog", t0 + DAY_S + 2); CHECK(g.screen(t0 + 7 * DAY_S).stage != EGG);
+    CHECK(g.screen(t0 + 9 * DAY_S).stage == EGG); CHECK(g.s.character == "dog"); CHECK(g.s.nextCharacter.empty()); }
+
+  { Cache c; c.weather = {{at(1), -2.5f, 7}}; c.weatherAt = at(1); c.events = {{"2026-12-02", "09:00", "A\tb"}};
+    c.passes = {{at(1), at(1) + 60}}; c.placeName = "Lund"; c.weatherStatus = "ok"; c.lat = 55.7;
+    Cache d; unpackCache(packCache(c), d); CHECK(packCache(c) == packCache(d)); CHECK(d.events[0].title == "A\tb"); }
 
   printf("%d checks, %d failed\n", total, failed);
   return failed ? 1 : 0;

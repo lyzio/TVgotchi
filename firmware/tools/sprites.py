@@ -345,7 +345,7 @@ def setup_screen(language, password):
     _corners(d)
     return _finish(img)
 
-def welcome_screen(character, language, message):
+def welcome_screen(character, language, message, hint_line=True):
     """The very first screen the new owner sees."""
     img,d=_canvas()
     for size in (22,19,16,14):
@@ -359,7 +359,7 @@ def welcome_screen(character, language, message):
     d=ImageDraw.Draw(img); d.fontmode='1'
     _corners(d); sparkle(d,58,140,5); sparkle(d,206,134,5)
     hint='press a button' if language=='en' else 'pulsa un botón'
-    d.text((W-4-d.textlength(hint,font=_font(10)),164),hint,font=_font(10),fill=0)
+    if hint_line: d.text((W-4-d.textlength(hint,font=_font(10)),164),hint,font=_font(10),fill=0)
     return _finish(img)
 
 MENU_HELP={'en':'Right: down   Left: up   Double: choose','es':'Der: bajar  Izq: subir  Doble: elegir'}

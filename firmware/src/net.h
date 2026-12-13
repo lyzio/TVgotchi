@@ -15,4 +15,21 @@ bool connectWifi();                     // to the saved network
 void wifiOff();
 bool clockKnown();
 void syncClock();
-void refreshAll(tv::Game &game, double now);   // needs Wi-Fi; slow
+
+// Everything that is downloaded. Works on its own copy, so the keys keep working meanwhile.
+struct Fetch {
+  tv::State s;
+  tv::Cache c;
+  std::vector<tv::Activity> training;
+  bool clock = false;                          // the real time is known
+  volatile bool done = false;
+};
+void fetchAll(Fetch &f, double now);           // needs Wi-Fi; slow
+
+// The cached downloads, kept over a restart.
+void saveCache(const tv::Cache &c);
+void loadCache(tv::Cache &c);
+
+// The newest version on GitHub that is newer than this one. "" if there is none, "?" if GitHub did not answer.
+String newestVersion(String &url, String &sha256);
+bool installUpdate(const String &url, const String &sha256);

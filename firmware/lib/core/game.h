@@ -12,6 +12,8 @@ const double MINUTES_PER_MEAL = 40;          // of training
 const double LONELY_AFTER = 3 * DAY_S;
 const double BABY_AT = 10 * MINUTE_S, TEEN_AT = 2 * WEEK_S, ADULT_AT = 6 * WEEK_S;
 const int VACATION_DAYS = 28;
+const double OLD_AT = 365 * DAY_S;          // then it says goodbye, and a new egg comes
+const double FAREWELL = WEEK_S;             // also after choosing another character
 const double TALK_SECONDS = 20, MENU_TIMEOUT = 60, BIRTHDAY_PEEK = 5 * MINUTE_S;
 const double NEWS_EVERY = 600, NEWS_FOR = 60; // messages: 1 minute out of every 10
 const double WEATHER_MAX_AGE = 6 * HOUR_S;
@@ -21,7 +23,7 @@ enum Stage { EGG, BABY, TEEN, ADULT };
 enum Mood { NORMAL, HAPPY, HUNGRY, SLEEP };
 enum Key { FEED, CUDDLE, MENU, INFO };
 enum View { V_PET, V_WELCOME, V_MENU, V_BIRTHDAY, V_INFO };
-enum Action { NONE, OPEN_SETTINGS, TURN_OFF };
+enum Action { NONE, OPEN_SETTINGS, OPEN_HOTSPOT, TURN_OFF };
 
 struct OwnDate { std::string day, text; bool yearly; };          // day = "YYYY-MM-DD"
 struct Event   { std::string day, time, title; };                // time = "HH:MM" or ""
@@ -35,7 +37,9 @@ struct State {
   std::string say, sleepFrom = "22:00", sleepTo = "08:00", place, icsUrl, intervalsKey;
   double age = 0, stock = MEAL, sincePet = 0, lastTick = 0, sayUntil = 0, vacationUntil = 0, peekUntil = 0;
   double newsUntil = 0, trainSince = 0;
-  bool vacation = false, welcome = false, armed = false, timeGuessed = false;
+  double farewell = 0;                        // seconds left of saying goodbye, 0 = not saying goodbye
+  std::string nextCharacter;                  // comes out of the next egg, empty = the same
+  bool vacation = false, welcome = false, timeGuessed = false;
   std::string trained;                        // day of the latest training
   std::vector<std::string> counted;           // "id@YYYY-MM-DD" of training already eaten
   std::vector<OwnDate> dates;
@@ -74,7 +78,7 @@ class Game {
   Action press(Key key, double now);
   void seed(uint32_t value) { random = value ? value : 1; }
   void newborn(double now);
-  void startForReal(double now);
+  void prepare(double now);                   // before it is sent to someone
   void reset(double now);
   void setVacation(bool on, int days, double now);
   void setCharacter(const std::string &name, double now);
@@ -85,7 +89,7 @@ class Game {
   uint32_t roll();
   std::string reply(Key key, double now);
   double menuUntil = 0, infoUntil = 0;
-  int menuSize() const { return 4; }
+  int menuSize() const { return 5; }
 };
 
 }  // namespace tv

@@ -3,13 +3,17 @@
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <Sgp4.h>
+#include <Update.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <base64.h>
 #include <esp_sntp.h>
+#include <mbedtls/md.h>
 #include <memory>
 #include <time.h>
+#include "config.h"
 #include "feeds.h"
+#include "store.h"
 
 extern const uint8_t certs_start[] asm("_binary_data_x509_crt_bundle_bin_start");
 
@@ -22,10 +26,13 @@ const Zone ZONES[] = {
 };
 const int ZONE_COUNT = sizeof ZONES / sizeof ZONES[0];
 
+static const char *zoneRule(const std::string &name) {
+  for (const Zone &z : ZONES) if (name == z.name) return z.rule;
+  return ZONES[0].rule;
+}
+
 void useZone(const std::string &name) {
-  const char *rule = ZONES[0].rule;
-  for (const Zone &z : ZONES) if (name == z.name) rule = z.rule;
-  setenv("TZ", rule, 1);
+  setenv("TZ", zoneRule(name), 1);
   tzset();
 }
 
@@ -79,9 +86,9 @@ void wifiOff() {
 
 bool clockKnown() { return time(nullptr) > 1750000000; }
 
-void syncClock() {
+static void syncClock(const std::string &zone) {
   sntp_set_sync_status(SNTP_SYNC_STATUS_RESET);
-  configTime(0, 0, "pool.ntp.org", "time.google.com");
+  configTzTime(zoneRule(zone), "pool.ntp.org", "time.google.com");
   for (int i = 0; i < 40 && sntp_get_sync_status() != SNTP_SYNC_STATUS_COMPLETED; i++) delay(250);
   sntp_stop();
 }
@@ -129,12 +136,12 @@ static String encode(const std::string &text) {
   return out;
 }
 
-static void weather(tv::Game &game, double now) {
-  tv::Cache &c = game.c;
+static void weather(Fetch &f, double now) {
+  tv::Cache &c = f.c;
   if (c.lat == 0 && c.lon == 0) {
     JsonDocument doc, filter;
     for (const char *k : {"name", "admin1", "country", "latitude", "longitude"}) filter["results"][0][k] = true;
-    if (!getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encode(game.s.place), doc, filter)) {
+    if (!getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encode(f.s.place), doc, filter)) {
       c.weatherStatus = "failed";
       return;
     }
@@ -167,8 +174,8 @@ static void weather(tv::Game &game, double now) {
   c.weatherStatus = "ok";
 }
 
-static void spaceStation(tv::Game &game, double now) {
-  tv::Cache &c = game.c;
+static void spaceStation(Fetch &f, double now) {
+  tv::Cache &c = f.c;
   std::unique_ptr<Request> r(new Request("https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"));
   if (!r->get()) return;
   String body = r->http.getString();
@@ -221,25 +228,25 @@ class Sink : public Stream {
   void flush() override {}
 };
 
-static void calendar(tv::Game &game, double now) {
-  std::unique_ptr<Request> r(new Request(game.s.icsUrl.c_str()));
-  if (!r->get()) { game.c.calendarStatus = "failed"; return; }
+static void calendar(Fetch &f, double now) {
+  std::unique_ptr<Request> r(new Request(f.s.icsUrl.c_str()));
+  if (!r->get()) { f.c.calendarStatus = "failed"; return; }
   tv::IcsReader reader(now);
   Sink sink(reader);
-  if (r->http.writeToStream(&sink) < 0) { game.c.calendarStatus = "failed"; return; }
-  game.c.events = reader.finish();
-  game.c.calendarStatus = "ok";
+  if (r->http.writeToStream(&sink) < 0) { f.c.calendarStatus = "failed"; return; }
+  f.c.events = reader.finish();
+  f.c.calendarStatus = "ok";
 }
 
-static void training(tv::Game &game, double now) {
+static void training(Fetch &f, double now) {
   String url = String("https://intervals.icu/api/v1/athlete/0/activities?oldest=") +
                tv::localFormat(now - 14 * tv::DAY_S, "%Y-%m-%d").c_str() + "&newest=" +
                tv::localFormat(now + tv::DAY_S, "%Y-%m-%d").c_str();
-  String auth = "Basic " + base64::encode(String("API_KEY:") + game.s.intervalsKey.c_str());
+  String auth = "Basic " + base64::encode(String("API_KEY:") + f.s.intervalsKey.c_str());
   auth.replace("\n", "");
   JsonDocument doc, filter;
   for (const char *k : {"id", "start_date_local", "moving_time", "elapsed_time"}) filter[0][k] = true;
-  if (!getJson(url, doc, filter, auth)) { game.c.trainingStatus = "failed"; return; }
+  if (!getJson(url, doc, filter, auth)) { f.c.trainingStatus = "failed"; return; }
   std::vector<tv::Activity> found;
   for (JsonObject a : doc.as<JsonArray>()) {
     String id = a["id"].as<String>();
@@ -248,15 +255,100 @@ static void training(tv::Game &game, double now) {
     if (!seconds) seconds = a["elapsed_time"] | 0.0;
     if (id.length() && id != "null" && *start) found.push_back({id.c_str(), start, seconds});
   }
-  game.addTraining(found, now);
-  game.c.trainingStatus = "ok";
+  f.training = found;
+  f.c.trainingStatus = "ok";
 }
 
-void refreshAll(tv::Game &game, double now) {
-  if (!game.s.place.empty()) {
-    weather(game, now);
-    if ((game.c.lat || game.c.lon) && now - game.c.passesAt > 12 * tv::HOUR_S) spaceStation(game, now);
+void fetchAll(Fetch &f, double now) {
+  syncClock(f.s.timezone);
+  f.clock = clockKnown();
+  if (!f.clock) return;
+  now = (double)time(nullptr);
+  if (!f.s.place.empty()) {
+    weather(f, now);
+    if ((f.c.lat || f.c.lon) && now - f.c.passesAt > 12 * tv::HOUR_S) spaceStation(f, now);
   }
-  if (!game.s.icsUrl.empty()) calendar(game, now);
-  if (!game.s.intervalsKey.empty()) training(game, now);
+  if (!f.s.icsUrl.empty()) calendar(f, now);
+  if (!f.s.intervalsKey.empty()) training(f, now);
+}
+
+void saveCache(const tv::Cache &c) {
+  std::string text = tv::packCache(c);
+  Preferences p;
+  p.begin("cache", false);
+  p.putBytes("data", text.data(), text.size());
+}
+
+void loadCache(tv::Cache &c) {
+  Preferences p;
+  p.begin("cache", false);
+  size_t size = p.getBytesLength("data");
+  if (!size) return;
+  std::string text(size, 0);
+  p.getBytes("data", &text[0], size);
+  tv::unpackCache(text, c);
+}
+
+// "v1.2.3" -> a number that can be compared, or -1.
+static long versionNumber(const char *v) {
+  int a, b, c;
+  if (*v == 'v') v++;
+  if (sscanf(v, "%d.%d.%d", &a, &b, &c) != 3) return -1;
+  return a * 1000000L + b * 1000L + c;
+}
+
+String newestVersion(String &url, String &sha256) {
+  JsonDocument doc, filter;
+  filter[0]["tag_name"] = true;
+  filter[0]["draft"] = true;
+  for (const char *k : {"name", "browser_download_url", "digest"}) filter[0]["assets"][0][k] = true;
+  if (!getJson("https://api.github.com/repos/" REPO "/releases?per_page=10", doc, filter)) return "?";
+  long top = versionNumber(TV_VERSION);
+  String found;
+  for (JsonObject release : doc.as<JsonArray>()) {
+    const char *tag = release["tag_name"] | "";
+    if (release["draft"] | false || versionNumber(tag) <= top) continue;
+    for (JsonObject asset : release["assets"].as<JsonArray>()) {
+      String link = asset["browser_download_url"] | "", digest = asset["digest"] | "";
+      if (String(asset["name"] | "") != "tvgotchi-app.bin" || !link.startsWith("https://github.com/" REPO "/") ||
+          !digest.startsWith("sha256:")) continue;
+      top = versionNumber(tag);
+      found = tag[0] == 'v' ? tag + 1 : tag;
+      url = link;
+      sha256 = digest.substring(7);
+    }
+  }
+  return found;
+}
+
+// Written to the other half of the flash; only used if the whole file arrived unharmed.
+bool installUpdate(const String &url, const String &sha256) {
+  std::unique_ptr<Request> r(new Request(url));
+  if (!r->get()) return false;
+  int size = r->http.getSize();
+  if (size <= 0 || !Update.begin(size)) return false;
+  mbedtls_md_context_t md;
+  mbedtls_md_init(&md);
+  mbedtls_md_setup(&md, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 0);
+  mbedtls_md_starts(&md);
+  Stream &in = r->http.getStream();
+  static uint8_t buf[1024];
+  int left = size;
+  unsigned long heard = millis();
+  while (left > 0 && millis() - heard < 15000) {
+    int n = in.available();
+    if (!n) { delay(5); continue; }
+    n = in.readBytes(buf, std::min({n, left, (int)sizeof buf}));
+    if (n <= 0 || Update.write(buf, n) != (size_t)n) break;
+    mbedtls_md_update(&md, buf, n);
+    left -= n;
+    heard = millis();
+  }
+  uint8_t sum[32];
+  mbedtls_md_finish(&md, sum);
+  mbedtls_md_free(&md);
+  char hex[65];
+  for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", sum[i]);
+  if (left != 0 || !sha256.equalsIgnoreCase(hex)) { Update.abort(); return false; }
+  return Update.end();
 }

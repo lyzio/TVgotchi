@@ -103,7 +103,6 @@ static bool isBirthday(const State &s, double now) {
 
 void Game::start(double now) {
   if (s.lastTick == 0) { s.lastTick = now; s.trainSince = now; }
-  if (s.armed) startForReal(now);
 }
 
 void Game::timeBecameKnown(double now) {
@@ -137,16 +136,24 @@ void Game::tick(double now) {
     s.sincePet += over;
   }
   s.age += passed;
+  if (s.farewell > 0) {
+    s.farewell -= passed;
+    if (s.farewell <= 0) newborn(now);         // the new egg
+  } else if (s.age >= OLD_AT) {
+    s.farewell = FAREWELL;                     // always a full week, also after a long time switched off
+  }
 }
 
 void Game::newborn(double now) {
   s.age = 0; s.stock = MEAL; s.sincePet = 0; s.say.clear(); s.sayUntil = 0;
   s.trainSince = now; s.counted.clear(); s.trained.clear();
+  if (!s.nextCharacter.empty()) s.character = s.nextCharacter;
+  s.nextCharacter.clear(); s.farewell = 0;
 }
 
-void Game::startForReal(double now) {
+void Game::prepare(double now) {
   newborn(now);
-  s.armed = false; s.welcome = true; s.vacation = false; s.vacationUntil = 0;
+  s.welcome = true; s.vacation = false; s.vacationUntil = 0;
   s.newsUntil = s.peekUntil = 0; s.lastTick = now;
 }
 
@@ -167,10 +174,19 @@ void Game::setVacation(bool on, int days, double now) {
 
 void Game::setCharacter(const std::string &name, double now) {
   if (name != "star" && name != "astronaut" && name != "planet" && name != "dog") return;
-  if (name == s.character) return;
   tick(now);
-  s.character = name;                          // a new character is born again
-  newborn(now);
+  if (name == s.character) {                   // changed their mind: nobody has to leave
+    if (!s.nextCharacter.empty() && s.age < OLD_AT) s.farewell = 0;
+    s.nextCharacter.clear();
+    return;
+  }
+  if (stageOf(s.age) == EGG) {                 // nobody has hatched, so nobody to say goodbye to
+    s.character = name;
+    newborn(now);
+    return;
+  }
+  s.nextCharacter = name;                      // a week of goodbye first
+  if (s.farewell <= 0) s.farewell = FAREWELL;
 }
 
 void Game::addTraining(const std::vector<Activity> &found, double now) {
@@ -213,7 +229,7 @@ Screen Game::screen(double now) {
   }
   if (menu >= 0) {
     out.view = V_MENU;
-    out.lines = {s.vacation ? t.vacStop : t.vacStart, t.settings, t.back, t.off};
+    out.lines = {s.vacation ? t.vacStop : t.vacStart, t.settings, t.ownWifi, t.back, t.off};
     out.index = menu;
     return out;
   }
@@ -242,6 +258,8 @@ Screen Game::screen(double now) {
   } else if (out.lonely && now >= s.newsUntil) {
     out.mood = HUNGRY;
     say = voice.lonely[slotPick(now, 2) % 4];
+  } else if (alive && s.farewell > 0 && now >= s.newsUntil) {
+    say = farewellLine(s);
   } else if (alive && (now < s.newsUntil || std::fmod(now, NEWS_EVERY) < NEWS_FOR)) {
     std::vector<std::string> items = messages(s, c, now);
     // Every other time on average: something from the character instead of a reminder.
@@ -254,7 +272,7 @@ Screen Game::screen(double now) {
 
 Action Game::press(Key key, double now) {
   tick(now);
-  if (s.welcome) { s.welcome = false; return NONE; }
+  if (s.welcome) { s.welcome = false; s.trainSince = now; return NONE; }
   if (menu >= 0 && now >= menuUntil) menu = -1;
   if (menu >= 0) {                             // FEED down, CUDDLE up, MENU choose, INFO close
     menuUntil = now + MENU_TIMEOUT;
@@ -266,7 +284,8 @@ Action Game::press(Key key, double now) {
       menu = -1;
       if (chosen == 0) setVacation(!s.vacation, 0, now);
       else if (chosen == 1) return OPEN_SETTINGS;
-      else if (chosen == 3) return TURN_OFF;
+      else if (chosen == 2) return OPEN_HOTSPOT;
+      else if (chosen == 4) return TURN_OFF;
     }
     return NONE;
   }

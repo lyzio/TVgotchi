@@ -298,6 +298,17 @@ std::vector<std::string> skyEvents(const State &s, const std::string &day, const
   return out;
 }
 
+std::string farewellLine(const State &s) {
+  bool es = s.language == "es";
+  int days = std::max(1, (int)std::ceil(s.farewell / DAY_S));
+  std::string egg = days == 1 ? (es ? "Mañana llega un huevo nuevo." : "A new egg comes tomorrow.")
+                              : es ? "En " + std::to_string(days) + " días llega un huevo nuevo."
+                                   : "A new egg comes in " + std::to_string(days) + " days.";
+  if (s.nextCharacter.empty())
+    return (es ? "Ya soy mayor... se acerca mi final. " : "I'm old now... my time is near. ") + egg;
+  return (es ? "Pronto tengo que irme. " : "I have to leave soon. ") + egg;
+}
+
 std::vector<std::string> messages(const State &s, const Cache &c, double now) {
   int lang = s.language == "es" ? 1 : 0;
   const Text &t = TEXTS[lang];
@@ -306,6 +317,7 @@ std::vector<std::string> messages(const State &s, const Cache &c, double now) {
   parseDay(today, day0);
   std::string tomorrow = dayString(day0 + 1);
   std::vector<std::string> out;
+  if (s.farewell > 0 && stageOf(s.age) != EGG) out.push_back(farewellLine(s));
   for (const OwnDate &d : s.dates) {
     if (d.day.size() != 10) continue;
     bool isToday = d.yearly ? d.day.substr(5) == today.substr(5) : d.day == today;

@@ -2,16 +2,16 @@
 #pragma once
 
 struct Text {
-  const char *hello, *vacStart, *vacStop, *settings, *back, *off;
+  const char *hello, *vacStart, *vacStop, *settings, *ownWifi, *back, *off;
   const char *today, *tomorrow, *good, *issAt, *issNow;
   const char *moonNew, *moonFull, *moonWaxing, *moonWaning;
 };
 
 static const Text TEXTS[2] = {
-  {"Hello {name}!", "Vacation: start", "Vacation: stop", "Settings page", "Back", "Turn off",
+  {"Hello {name}!", "Vacation: start", "Vacation: stop", "Settings page", "My own Wi-Fi", "Back", "Turn off",
    "Today", "Tomorrow", "Good job training, {name}!", "Space station overhead at ",
    "Look up! The space station is passing!", "new", "full", "waxing", "waning"},
-  {"¡Hola {name}!", "Vacaciones: activar", "Vacaciones: parar", "Página de ajustes", "Volver", "Apagar",
+  {"¡Hola {name}!", "Vacaciones: activar", "Vacaciones: parar", "Página de ajustes", "Mi propia red wifi", "Volver", "Apagar",
    "Hoy", "Mañana", "¡Buen entreno, {name}!", "La estación espacial pasa a las ",
    "¡Mira arriba! ¡Pasa la estación espacial!", "nueva", "llena", "creciente", "menguante"},
 };
