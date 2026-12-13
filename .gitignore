@@ -1,5 +1,2 @@
+.pio/
 __pycache__/
-*.db
-.venv/
-e-Paper/
-dist/

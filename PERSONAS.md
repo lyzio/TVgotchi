@@ -1,4 +1,4 @@
-# Personligheter (godkända, används när språkmodellen byggs)
+# Personligheter (replikerna finns i firmware/lib/core/phrases.h)
 
 ## Gemensamt
 Gillar musik och rymden, är snäll och inkluderande, svarar med en enda kort mening på det valda språket och ger aldrig skuldkänslor.
@@ -19,5 +19,5 @@ Exempel: "Mmm… even my rings feel warmer now."
 Överlycklig och lojal. Korta meningar, mycket energi, tänker på snacks.
 Exempel: "Cold? What cold?! CUDDLES! Again!"
 
-## När modellen får prata
-Bara när hon matar eller kelar. Den får vädret med sig.
+## När figuren pratar om vädret
+Ibland när hon matar eller kelar, om det är kallt, varmt, regn eller snö.

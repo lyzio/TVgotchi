@@ -1,0 +1,76 @@
+// TVgotchi enclosure, ESP32 version: Waveshare 2.7in e-Paper HAT + ESP32 DevKit LiPo + LiPo battery. mm.
+// Front = -Y, up = +Z. Set part to "shell", "lid", "cap" (print 4), "asm" or "view".
+// DRAFT: not test printed. MEASURE the items marked so when the parts arrive.
+part="shell";
+W=90; H=61; D=48; R=5; Ri=1.5; wall=2; front=3; lidT=2; gap=0.25;
+sx=-2.955; sz=-15.87;          // screen board position (moves the HAT 3D model into the case)
+zc=43.5+sz;                    // centre of the visible screen
+keys=[for(k=[-19.41,-6.01,7.39,20.79]) zc+k+3.05];  keyx=41.85+sx;
+screws=[[-36.05+sx,22.09+sz],[-36.05+sx,70.88+sz],[21.96+sx,70.88+sz]];  // only 3 holes are free
+usb_hole=[12,8];               // panel micro-USB opening: MEASURE
+usb_c=[0,46.5];                // its centre on the back
+esp=[48,28,1.6];               // ESP32 board: MEASURE
+esp_x=-34; esp_z=14; esp_y=39.9;
+$fn=48;
+module body(w,z0,h,d,r){ hull() for(x=[-w/2+r,w/2-r], z=[z0+r,z0+h-r]) translate([x,0,z]) rotate([-90,0,0]) cylinder(r=r,h=d); }
+module ycyl(x,y,z,d,h){ translate([x,y,z]) rotate([-90,0,0]) cylinder(d=d,h=h); }
+
+module shell(){
+  difference(){
+    body(W,0,H,D-lidT,R);
+    translate([0,front,0]) body(W-2*wall,wall,H-2*wall,D,Ri);
+    translate([-29+sx,-1,zc-19.5]) cube([58,front+2,39]);                        // screen
+    for(z=keys){ ycyl(keyx,-1,z,6.4,front+2); ycyl(keyx,0.6,z,8.4,front); }      // key caps
+    translate([-34+sx,front-0.8,zc+24]) cube([54,0.9,8]);                        // header pin tips
+    for(x=[-32.5,32.5]) translate([x,42,-1]){ cylinder(d=2.8,h=wall+2);          // 2 screws from below
+      cylinder(d1=6.4,d2=2.8,h=2.6); }
+    translate([-9,37,H-wall-0.01]) cube([18,3.2,1.2]);                           // catch for the lid hook
+  }
+  difference(){                                                                  // screw posts for the screen board
+    for(p=screws) ycyl(p[0],front-0.1,p[1],5.5,1.2);
+    screwholes();
+  }
+}
+module screwholes(){ for(p=screws) ycyl(p[0],1.2,p[1],2.1,4); }
+module shell_final(){ difference(){ shell(); screwholes(); } }
+
+module lid(){
+  difference(){
+    union(){
+      translate([0,D-lidT,0]) body(W,0,H,lidT,R);
+      difference(){                                                              // rim
+        translate([0,D-lidT-4,0]) body(W-2*wall-2*gap,wall+gap,H-2*wall-2*gap,4.1,Ri-gap);
+        translate([0,D-lidT-5,0]) body(W-2*wall-2*gap-2.4,wall+gap+1.2,H-2*wall-2*gap-2.4,6,0.5);
+        translate([-9,D-lidT-5,H-wall-4]) cube([18,6,5]);
+      }
+      translate([-8,38,57.4]) cube([16,D-lidT-38+0.1,1.3]);                      // hook
+      translate([-8,38,58.6]) hull(){ cube([16,2,0.1]); translate([0,0.8,1.2]) cube([16,1,0.1]); }
+      translate([-26.8,7.4,wall+gap]) cube([53.6,D-lidT-7.4+0.1,1.25]);          // battery tray
+      for(x=[-26.8,25.6]) translate([x,7.4,wall+gap]) cube([1.2,D-lidT-7.4+0.1,2.75]);
+      translate([-10,7.4,wall+gap]) cube([20,0.9,3.25]);                         // battery front stop
+      for(x=[-36,29]) translate([x,38,wall+gap]) cube([7,D-lidT-38+0.1,6]);      // blocks for the bottom screws
+      for(end=[0,1]) for(z=[esp_z+3,esp_z+19])                                   // holders for the ESP32 board
+        translate([end==0 ? esp_x-2 : esp_x+esp[0]-1, esp_y-1.4, z]) cube([3,D-lidT-esp_y+1.5,6]);
+      translate([esp_x-2,esp_y-1.4,esp_z-2]) cube([6,D-lidT-esp_y+1.5,2]);       // board stops
+      translate([esp_x+esp[0]-4,esp_y-1.4,esp_z-2]) cube([6,D-lidT-esp_y+1.5,2]);
+    }
+    translate([esp_x-0.25,esp_y-0.1,esp_z]) cube([esp[0]+0.5,esp[2]+0.2,40]);    // slot, board slides in from above
+    for(x=[-32.5,32.5]) translate([x,42,0]) cylinder(d=2.1,h=9);
+    translate([usb_c[0]-usb_hole[0]/2,D-lidT-1,usb_c[1]-usb_hole[1]/2]) cube([usb_hole[0],lidT+2,usb_hole[1]]);
+    for(x=[-9,9]) ycyl(usb_c[0]+x,D-lidT-1,usb_c[1],3.2,lidT+2);                  // connector screws, 18 apart
+    for(x=[-30,-22,22,30]) translate([x-1.5,D-lidT-1,44]) cube([3,lidT+2,10]);    // vents
+  }
+}
+module cap(){ ycyl(0,-1.5,0,5.9,2.9); ycyl(0,0.7,0,8,0.7); }
+
+if(part=="shell") rotate([90,0,0]) shell_final();
+if(part=="lid") translate([0,0,D]) rotate([-90,0,0]) lid();
+if(part=="cap") translate([0,0,1.4]) rotate([-90,0,0]) cap();
+if(part=="asm") shell_final();
+if(part=="lidasm") lid();
+if(part=="caps") for(z=keys) translate([keyx,0,z]) cap();
+if(part=="view"){
+  color([0.93,0.93,0.91]){ shell_final(); lid(); }
+  color([0.12,0.12,0.12]) for(z=keys) translate([keyx,0,z]) cap();
+  color([0.62,0.65,0.6]) translate([-29+sx,3,zc-19.5]) cube([58,0.3,39]);
+}

@@ -1,4 +1,0 @@
-Pillow>=10.1
-icalendar>=5
-recurring-ical-events>=2
-sgp4>=2.20
