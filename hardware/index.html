@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TVgotchi build guide</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px/1.6 system-ui,sans-serif;color:#f4f1ff;
+ background:radial-gradient(1px 1px at 20% 30%,#fff,transparent),radial-gradient(1px 1px at 70% 15%,#fff,transparent),
+ radial-gradient(1.5px 1.5px at 85% 60%,#fff,transparent),radial-gradient(1px 1px at 40% 80%,#fff,transparent),
+ radial-gradient(1px 1px at 10% 70%,#fff,transparent),linear-gradient(170deg,#0d0b24,#241845 60%,#3b1d52)}
+body:before{content:"";display:block;height:6px;background:linear-gradient(90deg,#e40303,#ff8c00,#ffed00,#008026,#2a5bff,#8b2bb0)}
+main{max-width:820px;margin:auto;padding:20px 16px 48px}
+h1{margin:0;font-size:2rem;letter-spacing:.04em}
+h2{margin:0 0 10px;font-size:1.2rem}
+h3{margin:22px 0 6px;font-size:1rem;color:#ffd36e}
+a{color:#c9b8ff}
+.card{margin-top:18px;padding:18px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff22}
+.card>:first-child{margin-top:0}
+.card>:last-child{margin-bottom:0}
+img{display:block;max-width:100%;height:auto;border-radius:14px;background:#fff}
+blockquote{margin:0;padding:12px 16px;border-radius:14px;border:1px solid #ffd36e66;background:#ffd36e1a}
+blockquote p{margin:0}
+code{background:#0d0b2499;border-radius:6px;padding:2px 6px;font-size:.9em;overflow-wrap:anywhere}
+pre{background:#0d0b2499;border:1px solid #ffffff22;border-radius:12px;padding:12px;overflow-x:auto}
+pre code{background:none;padding:0;overflow-wrap:normal}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{border-bottom:1px solid #ffffff22;padding:8px;text-align:left}
+th{color:#bfb6dd;font-weight:600}
+.button{display:block;margin:12px 0;padding:14px;border-radius:14px;text-align:center;font-weight:600;text-decoration:none;
+ color:#170f30;background:linear-gradient(135deg,#ffd36e,#ff8fc7)}
+</style>
+</head>
+<body>
+<main>
+<h1>✦ TVgotchi</h1>
+<section class="card">
+<p>A tiny desk TV with a tamagotchi-like pet on an e-ink screen. One button pets it, one feeds it. It runs on its own Raspberry Pi 4.</p>
+<p><img alt="Render of the enclosure" src="images/enclosure.png" /></p>
+<blockquote>
+<p><strong>Status: untested build.</strong> The enclosure has been checked against 3D models of the Pi 4 and the screen, but it has not been printed or assembled yet. The software has not been tested on real hardware.</p>
+</blockquote>
+<p><strong>Size:</strong> 104 × 108 × 44 mm (width × height including legs × depth).</p>
+<p>The plan is for a small language model on the Pi to comment on your calendar, training and the weather.</p>
+</section>
+<section class="card">
+<h2>Parts</h2>
+<p>Prices are from <a href="https://www.electrokit.com">Electrokit</a> (Sweden), December 2026, excluding shipping. Any store works if the part matches the description.</p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What to look for</th>
+<th>Qty</th>
+<th>Electrokit no.</th>
+<th>Price (SEK)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.electrokit.com/en/raspberry-pi-4-model-b/1gb">Raspberry Pi 4 Model B</a></td>
+<td>1 GB or more</td>
+<td>1</td>
+<td>41017108</td>
+<td>449.00</td>
+</tr>
+<tr>
+<td>Waveshare 2.7" e-Paper HAT</td>
+<td>Black/white, 264×176. V2 is needed for partial refresh</td>
+<td>1</td>
+<td>41022501</td>
+<td>299.00</td>
+</tr>
+<tr>
+<td><a href="https://electrokit.com/en/product/booster-header-for-raspberry-pi">Booster header</a></td>
+<td>2×20, 2.54 mm, 8.5 mm body</td>
+<td>1</td>
+<td>41017685</td>
+<td>36.00</td>
+</tr>
+<tr>
+<td><a href="https://www.electrokit.com/en/product.php/28907">microSD card</a></td>
+<td>32 GB</td>
+<td>1</td>
+<td>41038500</td>
+<td>129.00</td>
+</tr>
+<tr>
+<td>Tactile switch</td>
+<td>12×12×8.5 mm, through-hole</td>
+<td>2</td>
+<td>41003910</td>
+<td>7.80</td>
+</tr>
+<tr>
+<td><a href="https://www.electrokit.com/en/usb-kabel-a-hane-c-hane-0.5m">USB cable</a></td>
+<td>USB-A to USB-C, 0.5 m</td>
+<td>1</td>
+<td>41016106</td>
+<td>29.00</td>
+</tr>
+<tr>
+<td><a href="https://www.electrokit.com/en/usb-c-vertikal-adapter-usb-4.0-240w">USB-C adapter</a> (may not be needed)</td>
+<td>Vertical 90°</td>
+<td>1</td>
+<td>41024067</td>
+<td>39.00</td>
+</tr>
+<tr>
+<td><a href="https://www.electrokit.com/en/kylflansar-1/">Heat sink set for Raspberry Pi</a></td>
+<td>For the processor</td>
+<td>1</td>
+<td>41032768</td>
+<td>23.00</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td><strong>1011.80</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>You also need:</p>
+<ul>
+<li>A USB charger, 5 V 3 A</li>
+<li>A 3D printer and filament</li>
+<li>A soldering iron, solder and thin hook-up wire</li>
+<li>An SD card reader</li>
+</ul>
+</section>
+<section class="card">
+<h2>1. Print</h2>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Part</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="stl/enclosure_shell.stl">enclosure_shell.stl</a></td>
+<td>Front, sides and legs</td>
+</tr>
+<tr>
+<td><a href="stl/enclosure_back.stl">enclosure_back.stl</a></td>
+<td>Back lid</td>
+</tr>
+<tr>
+<td><a href="stl/enclosure_button_bar.stl">enclosure_button_bar.stl</a></td>
+<td>Bar that holds the buttons</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Print all three <strong>in the orientation they have in the file</strong>.</li>
+<li>Supports should not be needed. Check the preview in your slicer.</li>
+<li>Print the back lid first. It is quick, and should measure 104 × 86 mm.</li>
+</ul>
+<p>To change the design, edit <a href="enclosure/tvgotchi.scad">enclosure/tvgotchi.scad</a> in <a href="https://openscad.org">OpenSCAD</a>.</p>
+</section>
+<section class="card">
+<h2>2. Solder the buttons</h2>
+<p><strong>Unplug the power first.</strong> If you are new to soldering, practise on something else.</p>
+<p><img alt="Wiring diagram" src="images/wiring.png" /></p>
+<div class="wrap"><table>
+<thead>
+<tr>
+<th>Button</th>
+<th>One leg</th>
+<th>Diagonally opposite leg</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pet (left, seen from the front)</td>
+<td>Pin 31 (BCM 6)</td>
+<td>GND, pin 34</td>
+</tr>
+<tr>
+<td>Feed (right)</td>
+<td>Pin 29 (BCM 5)</td>
+<td>GND, pin 34</td>
+</tr>
+</tbody>
+</table></div>
+<ol>
+<li>Cut three wires for the Pi: one for each button and one for ground. Make them longer than you think you need.</li>
+<li>Join one leg of each button with a short wire, and add the ground wire to it.</li>
+<li>Solder a signal wire to the diagonally opposite leg of each button.</li>
+<li>Solder the three wires to pins 29, 31 and 34 on the <strong>underside</strong> of the Pi. Heat for 2–3 seconds at a time.</li>
+<li>Check that no solder bridges two pins.</li>
+</ol>
+<p>The software enables the internal pull-ups, so a pressed button reads as low.</p>
+</section>
+<section class="card">
+<h2>3. Assemble</h2>
+<ol>
+<li>Put the microSD card, with the <a href="#software">software</a> on it, in the Pi. It is hard to reach after assembly.</li>
+<li>Stick a heat sink on the processor, then press the booster header onto the Pi's pins.</li>
+<li>Press the screen onto the booster header. Check that it sits firmly.</li>
+<li>Turn the shell upside down and put the buttons in the holders under the top.</li>
+<li>Slide the button bar in from the back, on the two ledges. The legs and wires go into the notches. No glue is needed; the back lid locks the bar.</li>
+<li>Turn the shell back. Slide the Pi and screen in from the back, screen first, into the guides. Do not force it.</li>
+<li>Plug the power cable in through the hole in the bottom.</li>
+<li>Press the back lid into place. Its four pegs hold the Pi forward. If the lid does not close, change <code>pi_back</code> in the OpenSCAD file.</li>
+</ol>
+</section>
+<section class="card">
+<h2 id="software">Software</h2>
+<a class="button" href="https://github.com/lyzio/TVgotchi/releases">⬇ Download the latest release</a>
+<p>The source code is on the <a href="https://github.com/lyzio/TVgotchi/tree/main">main branch</a>. SPI, which the screen uses, is turned on automatically.</p>
+<h3>Ready SD card image</h3>
+<ol>
+<li>Write <code>tvgotchi_*.img.xz</code> to the SD card with Raspberry Pi Imager ("Use custom").</li>
+<li>Put the card in the Pi and power it. The first start takes a while.</li>
+<li>Connect to the Wi-Fi network <strong>TVgotchi</strong> (the password is on the screen) and open <code>http://10.42.0.1</code>.</li>
+</ol>
+<p>The image has no user login or SSH, and its Wi-Fi country is Sweden.</p>
+<h3>Package, on Raspberry Pi OS Lite (64-bit)</h3>
+<pre><code>sudo apt update
+sudo apt install ./tvgotchi_*_all.deb
+sudo reboot</code></pre>
+<h3>Screen version</h3>
+<p>The default is the V2 screen without partial refresh. For movement, set <code>OPTIONS=--partial</code>; for an older screen, <code>OPTIONS=--screen v1</code>. Put it in <code>tvgotchi.txt</code> on the boot partition (image) or <code>/etc/default/tvgotchi</code> (package).</p>
+<h3>What it does</h3>
+<ul>
+<li>Four companions: a star, an astronaut, a planet and a space dog. It grows from egg to adult in six weeks and never dies.</li>
+<li>Right button feeds, left button cuddles. A double press opens the menu.</li>
+<li>A web page for settings: name, birthday, language (English or Spanish), vacation mode, calendar, weather and, optionally, training from Intervals.icu.</li>
+<li>Updates itself to the newest release from the settings page or the button menu (needs internet).</li>
+</ul>
+</section>
+<section class="card">
+<h2>If you build it</h2>
+<p>The fit of the booster header, buttons, button bar, cable and back lid is unverified. Please open an issue with anything that does not fit.</p>
+</section>
+<section class="card">
+<h2>License</h2>
+<p><a href="LICENSE">GNU General Public License v3.0</a>.</p>
+</section>
+</main>
+</body>
+</html>

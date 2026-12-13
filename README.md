@@ -1,5 +1,7 @@
 # TVgotchi
 
+> **Archive.** This is the Raspberry Pi 4 version. The current version (ESP32) is on `main`. Drawings for this one are in `hardware/`.
+
 Software for a tiny e-ink companion on a Raspberry Pi 4: a space friend who DJs, gets hungry and grows up.
 The enclosure, parts list and build guide are on the [hardware branch](https://github.com/lyzio/TVgotchi/tree/hardware).
 

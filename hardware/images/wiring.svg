@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="860" font-family="DejaVu Sans, Arial">
+<rect width="100%" height="100%" fill="white"/>
+<text x="600" y="45" font-size="30" text-anchor="middle" fill="#111" font-weight="bold">Wiring: two buttons to a Raspberry Pi 4</text>
+<text x="600" y="80" font-size="20" text-anchor="middle" fill="#b00" font-weight="bold">Pi 4 seen from BELOW (solder side), GPIO row at top, SD card end to the RIGHT</text>
+<rect x="80" y="100" width="1040" height="250" rx="18" fill="#e6f0e6" stroke="#4a7a4a" stroke-width="3"/>
+<text x="1105" y="320" font-size="18" text-anchor="end" fill="#355" font-weight="normal">SD card end →</text>
+<circle cx="1060" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="1060" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">1</text>
+<circle cx="1060" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="1060" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">2</text>
+<circle cx="1010" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="1010" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">3</text>
+<circle cx="1010" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="1010" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">4</text>
+<circle cx="960" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="960" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">5</text>
+<circle cx="960" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="960" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">6</text>
+<circle cx="910" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="910" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">7</text>
+<circle cx="910" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="910" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">8</text>
+<circle cx="860" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="860" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">9</text>
+<circle cx="860" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="860" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">10</text>
+<circle cx="810" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="810" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">11</text>
+<circle cx="810" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="810" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">12</text>
+<circle cx="760" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="760" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">13</text>
+<circle cx="760" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="760" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">14</text>
+<circle cx="710" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="710" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">15</text>
+<circle cx="710" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="710" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">16</text>
+<circle cx="660" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="660" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">17</text>
+<circle cx="660" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="660" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">18</text>
+<circle cx="610" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="610" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">19</text>
+<circle cx="610" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="610" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">20</text>
+<circle cx="560" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="560" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">21</text>
+<circle cx="560" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="560" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">22</text>
+<circle cx="510" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="510" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">23</text>
+<circle cx="510" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="510" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">24</text>
+<circle cx="460" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="460" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">25</text>
+<circle cx="460" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="460" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">26</text>
+<circle cx="410" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="410" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">27</text>
+<circle cx="410" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="410" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">28</text>
+<circle cx="360" cy="200" r="17" fill="#1565c0" stroke="#444"/>
+<text x="360" y="205" font-size="14" text-anchor="middle" fill="white" font-weight="bold">29</text>
+<circle cx="360" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="360" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">30</text>
+<circle cx="310" cy="200" r="17" fill="#2e7d32" stroke="#444"/>
+<text x="310" y="205" font-size="14" text-anchor="middle" fill="white" font-weight="bold">31</text>
+<circle cx="310" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="310" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">32</text>
+<circle cx="260" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="260" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">33</text>
+<circle cx="260" cy="145" r="17" fill="#111" stroke="#444"/>
+<text x="260" y="150" font-size="14" text-anchor="middle" fill="white" font-weight="bold">34</text>
+<circle cx="210" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="210" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">35</text>
+<circle cx="210" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="210" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">36</text>
+<circle cx="160" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="160" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">37</text>
+<circle cx="160" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="160" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">38</text>
+<circle cx="110" cy="200" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="110" y="205" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">39</text>
+<circle cx="110" cy="145" r="17" fill="#d9b44a" stroke="#444"/>
+<text x="110" y="150" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">40</text>
+<text x="1060" y="238" font-size="15" text-anchor="middle" fill="#111" font-weight="normal">pin 1</text>
+<text x="110" y="238" font-size="15" text-anchor="middle" fill="#111" font-weight="normal">pin 39</text>
+<rect x="260" y="530" width="140" height="140" rx="10" fill="#ddd" stroke="#333" stroke-width="3"/>
+<circle cx="330" cy="600" r="36" fill="#222"/>
+<rect x="245" y="555" width="15" height="10" fill="#999"/>
+<rect x="400" y="555" width="15" height="10" fill="#999"/>
+<rect x="245" y="635" width="15" height="10" fill="#999"/>
+<rect x="400" y="635" width="15" height="10" fill="#999"/>
+<text x="330" y="715" font-size="26" text-anchor="middle" fill="#111" font-weight="bold">PET (left)</text>
+<text x="330" y="745" font-size="18" text-anchor="middle" fill="#111" font-weight="normal">BCM 6 = pin 31</text>
+<rect x="800" y="530" width="140" height="140" rx="10" fill="#ddd" stroke="#333" stroke-width="3"/>
+<circle cx="870" cy="600" r="36" fill="#222"/>
+<rect x="785" y="555" width="15" height="10" fill="#999"/>
+<rect x="940" y="555" width="15" height="10" fill="#999"/>
+<rect x="785" y="635" width="15" height="10" fill="#999"/>
+<rect x="940" y="635" width="15" height="10" fill="#999"/>
+<text x="870" y="715" font-size="26" text-anchor="middle" fill="#111" font-weight="bold">FEED (right)</text>
+<text x="870" y="745" font-size="18" text-anchor="middle" fill="#111" font-weight="normal">BCM 5 = pin 29</text>
+<polyline points="310,217 310,420 215,420 215,560 245,560" fill="none" stroke="#2e7d32" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="360,217 360,450 755,450 755,560 785,560" fill="none" stroke="#1565c0" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="415,640 470,640 470,780 955,780" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="955,640 1010,640 1010,780 955,780" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+<polyline points="260,128 260,110 235,110 235,385 600,385 600,780" fill="none" stroke="#111" stroke-width="5" stroke-linejoin="round"/>
+<circle cx="600" cy="780" r="8" fill="#111"/>
+<text x="600" y="815" font-size="20" text-anchor="middle" fill="#111" font-weight="normal">Shared GND (black) to pin 34</text>
+<text x="600" y="845" font-size="18" text-anchor="middle" fill="#b00" font-weight="normal">Use two DIAGONALLY opposite legs on each button. Unplug power while soldering.</text>
+</svg>
