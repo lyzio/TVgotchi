@@ -2,7 +2,7 @@
 #pragma once
 
 struct Voice {
-  const char *fed[6], *petted[6], *hungry[4], *lonely[4], *chatter[8], *cold[2], *warm[2], *rain[2], *snow[2];
+  const char *fed[6], *petted[6], *hungry[4], *lonely[4], *chatter[8], *cold[2], *warm[2], *rain[2], *snow[2], *moon[4], *station[2];
 };
 
 // [star, astronaut, planet, dog][en, es]
@@ -18,6 +18,8 @@ static const Voice VOICES[4][2] = {
       {"Warm out! Shades on, superstar.", "So sunny! Almost as bright as me."},
       {"Rainy day? Disco indoors!", "Take an umbrella, make it fashion."},
       {"Snow! Free glitter from the sky!", "Snowflakes: my tiny fan club."},
+      {"New moon! All eyes on me tonight.", "Full moon! What a spotlight!", "The moon is growing. So am I!", "Moon's shrinking. Still fabulous."},
+      {"Space station at {time}! Wave!", "{time}: the station. Pose for it!"},
     },
     {
       {"¡Ñam! ¡Comida de superestrella!", "Mmm, con purpurina, por favor.", "Delicioso, cielo. ¡Otra vez!", "¡Ahora brillo toda la noche!", "¡Gracias, {name}! Qué mimo.", "¡Cinco estrellas para una estrella!"},
@@ -29,6 +31,8 @@ static const Voice VOICES[4][2] = {
       {"¡Qué calor! Gafas de estrella.", "¡Qué sol! Casi brilla como yo."},
       {"¿Llueve? ¡Disco en casa!", "Paraguas, pero con estilo."},
       {"¡Nieve! ¡Purpurina gratis!", "Los copos son mis fans."},
+      {"¡Luna nueva! Hoy brillo yo sola.", "¡Luna llena! ¡Qué foco!", "La luna crece. ¡Y yo también!", "La luna mengua. Yo, fabulosa."},
+      {"¡Estación a las {time}! ¡Saluda!", "{time}: la estación. ¡A posar!"},
     },
   },
   {
@@ -42,6 +46,8 @@ static const Voice VOICES[4][2] = {
       {"Log: warm. Hydration advised.", "Visor down. Bright out there."},
       {"Log: wet outside. Stay dry.", "Rain detected. I'm staying in."},
       {"Log: snow. Moon boots approved.", "Frozen water falling. Fascinating."},
+      {"Log: new moon. Dark, good stars.", "Log: full moon. Excellent view.", "Log: moon waxing. On schedule.", "Log: moon waning. As expected."},
+      {"Log: station pass at {time}.", "At {time}, look up. That's the ISS."},
     },
     {
       {"Bitácora: ración recibida. Bien.", "Combustible cargado. Gracias.", "Mejor que la comida en tubo.", "Estado del estómago: nominal.", "Gracias, {name}. Anotado.", "Acoplamiento de merienda logrado."},
@@ -53,6 +59,8 @@ static const Voice VOICES[4][2] = {
       {"Bitácora: calor. Bebe agua.", "Visera bajada. Mucho sol."},
       {"Bitácora: lluvia. No te mojes.", "Detecto lluvia. Me quedo dentro."},
       {"Bitácora: nieve. Botas lunares.", "Agua helada cayendo. Fascinante."},
+      {"Bitácora: luna nueva. Más estrellas.", "Bitácora: luna llena. Gran vista.", "Bitácora: luna creciente. Puntual.", "Bitácora: luna menguante. Normal."},
+      {"Bitácora: la estación a las {time}.", "A las {time}, mira arriba: la EEI."},
     },
   },
   {
@@ -66,6 +74,8 @@ static const Voice VOICES[4][2] = {
       {"Warm... like facing the sun.", "A sunny turn of the orbit."},
       {"Rain... nature's slow music.", "Drip, drop... so calming."},
       {"Snow... the world goes quiet.", "Soft white days... mmm."},
+      {"New moon... a quiet, dark night.", "Full moon... so round, like me.", "The moon is slowly filling up...", "The moon is softly fading..."},
+      {"At {time} a little light drifts by...", "The station passes at {time}..."},
     },
     {
       {"Mmm... calentito hasta el núcleo.", "Qué rico. Orbitaré contento.", "Bocados lentos. Muy bueno.", "Mis anillos ya pesan más.", "Gracias, {name}...", "Como una primavera por dentro."},
@@ -77,6 +87,8 @@ static const Voice VOICES[4][2] = {
       {"Calorcito... como mirar al sol.", "Una vuelta muy soleada."},
       {"Lluvia... música lenta.", "Gota a gota... qué calma."},
       {"Nieve... el mundo se calla.", "Días blancos y suaves... mmm."},
+      {"Luna nueva... noche callada.", "Luna llena... redonda como yo.", "La luna se va llenando...", "La luna se apaga suavecito..."},
+      {"A las {time} pasa una lucecita...", "La estación pasa a las {time}..."},
     },
   },
   {
@@ -90,6 +102,8 @@ static const Voice VOICES[4][2] = {
       {"Warm! Water bowl time!", "Sunshine! Nap spot found!"},
       {"Puddles! SO MANY PUDDLES!", "Rain! I'll shake it off!"},
       {"SNOW! Let's dig!", "Snow on my nose! Ha!"},
+      {"New moon! Where did it go?!", "FULL MOON! AWOOOO!", "The moon's getting bigger! Wow!", "Who's nibbling the moon?!"},
+      {"Station at {time}! Can I fetch it?", "{time}! Flying house! Look up!"},
     },
     {
       {"¡COMIDA! ¡El mejor día!", "¡Ñam ñam! ¡Gracias!", "¡Eres lo más!", "¡Muevo la cola a tope!", "¡{name}! ¡Has traído premios!", "¡Rico! ¿Otro día? ¡Sí!"},
@@ -101,6 +115,8 @@ static const Voice VOICES[4][2] = {
       {"¡Calor! ¡A beber agua!", "¡Sol! ¡Sitio de siesta!"},
       {"¡CHARCOS! ¡Muchos charcos!", "¡Llueve! ¡Me sacudo!"},
       {"¡NIEVE! ¡A excavar!", "¡Nieve en el hocico! ¡Ja!"},
+      {"¡Luna nueva! ¿Dónde está?", "¡LUNA LLENA! ¡AUUUU!", "¡La luna crece! ¡Guau!", "¿Quién mordisquea la luna?"},
+      {"¡Estación a las {time}! ¿La cojo?", "¡{time}! ¡Casa voladora! ¡Mira!"},
     },
   },
 };

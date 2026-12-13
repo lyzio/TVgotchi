@@ -83,7 +83,7 @@ class Game {
   int menu = -1, info = -1;
   uint32_t random = 1;
   uint32_t roll();
-  const char *reply(Key key, double now);
+  std::string reply(Key key, double now);
   double menuUntil = 0, infoUntil = 0;
   int menuSize() const { return 4; }
 };

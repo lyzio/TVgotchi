@@ -34,21 +34,46 @@ uint32_t Game::roll() {
   return random;
 }
 
-// An answer to food or a cuddle. Sometimes about the weather. Never the same line twice in a row.
-const char *Game::reply(Key key, double now) {
+// An answer to food or a cuddle. Sometimes about the weather, the space station or the moon.
+// Never the same line twice in a row.
+std::string Game::reply(Key key, double now) {
   const Voice &v = VOICES[voiceOf(s.character)][s.language == "es"];
   const char *const *lines = key == FEED ? v.fed : v.petted;
   int count = 6;
-  if (const Sample *w = currentWeather(c, now)) {
+  std::string time;
+  uint32_t topic = roll() % 6;  // 0-1 weather, 2 station, 3 moon, otherwise the meal or the cuddle
+  if (const Sample *w = topic < 2 ? currentWeather(c, now) : nullptr) {
     int code = w->code;
     bool snow = (code >= 15 && code <= 17) || (code >= 25 && code <= 27);
     bool rain = (code >= 8 && code <= 14) || (code >= 18 && code <= 24);
     const char *const *about = snow ? v.snow : rain ? v.rain : w->temp <= 2 ? v.cold : w->temp >= 20 ? v.warm : nullptr;
-    if (about && roll() % 3 == 0) { lines = about; count = 2; }
+    if (about) { lines = about; count = 2; }
+  }
+  if (topic == 2)
+    for (const Pass &p : c.passes)
+      if (p.start > now && localFormat(p.start, "%Y-%m-%d") == localFormat(now, "%Y-%m-%d")) {
+        time = localFormat(p.start, "%H:%M");
+        lines = v.station;
+        count = 2;
+        break;
+      }
+  if (topic == 3) {
+    int lit;
+    lines = v.moon + moon(now, lit);
+    count = 1;
   }
   int i = roll() % count;
-  if (s.say == lines[i]) i = (i + 1) % count;
-  return lines[i];
+  auto text = [&](int n) {
+    std::string line = lines[n];
+    size_t at = line.find("{time}");
+    if (at != std::string::npos) line.replace(at, 6, time);
+    return line;
+  };
+  if (s.say == text(i)) {
+    if (count > 1) i = (i + 1) % count;
+    else { lines = key == FEED ? v.fed : v.petted; i = roll() % 6; }
+  }
+  return text(i);
 }
 
 Stage stageOf(double age) { return age >= ADULT_AT ? ADULT : age >= TEEN_AT ? TEEN : age >= BABY_AT ? BABY : EGG; }

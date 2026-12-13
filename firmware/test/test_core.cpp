@@ -102,7 +102,7 @@ int main() {
   { Game g = fresh(t0); g.seed(12345); std::set<std::string> heard; std::string previous; bool repeated = false;
     for (int i = 0; i < 60; i++) { g.press(FEED, t0 + HOUR_S + i); repeated = repeated || g.s.say == previous;
       previous = g.s.say; heard.insert(previous); }
-    CHECK(!repeated); CHECK(heard.size() == 6); }
+    CHECK(!repeated); CHECK(heard.size() >= 7); }
 
   { Game g = fresh(t0); std::set<std::string> heard;        // idle talk varies, but holds still within a minute
     for (int i = 0; i < 100; i++) { double n = at(2, 9, 0) + i * NEWS_EVERY; g.s.stock = MEAL; g.s.sincePet = 0;
@@ -114,6 +114,18 @@ int main() {
     for (int i = 0; i < 60; i++) { g.press(CUDDLE, t0 + HOUR_S + i); snow = snow || g.s.say.find("now") != std::string::npos
         || g.s.say.find("SNOW") != std::string::npos; }
     CHECK(snow); }
+
+  { Game g = fresh(t0); g.s.character = "astronaut"; double now = t0 + HOUR_S;
+    g.c.passes.resize(1); g.c.passes[0].start = now + 600;
+    bool station = false, moonSaid = false, raw = false;
+    for (int i = 0; i < 100; i++) { g.press(FEED, now + i); station = station || g.s.say.find("station") != std::string::npos
+        || g.s.say.find("ISS") != std::string::npos; moonSaid = moonSaid || g.s.say.find("moon") != std::string::npos;
+      raw = raw || g.s.say.find("{time}") != std::string::npos; }
+    CHECK(station); CHECK(moonSaid); CHECK(!raw); }
+
+  { Game g = fresh(t0); g.s.character = "astronaut"; bool station = false;   // no pass, nothing made up
+    for (int i = 0; i < 100; i++) { g.press(FEED, t0 + HOUR_S + i); station = station || g.s.say.find("station") != std::string::npos; }
+    CHECK(!station); }
 
   { size_t longest = 0;                                     // every line must fit in the speech bubble
     for (auto &character : VOICES) for (const Voice &v : character) {

@@ -30,7 +30,8 @@ The order of the keys on the screen board is not checked. Swap the numbers in `c
 
 ## What they say
 Each character has its own lines in English and Spanish, picked at random: `lib/core/phrases.h`.
-About one time in three, a reply to food or a cuddle is about the weather, when it is cold, warm, rainy or snowy.
+Replies to food or a cuddle are sometimes about something else:
+the weather (cold, warm, rain or snow), a space station pass later the same day, or the moon phase.
 
 ## Limitations
 - It sleeps between key presses. Weather, calendar and training are fetched every 30 minutes.
