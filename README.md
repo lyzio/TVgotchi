@@ -30,7 +30,9 @@ with the red and black wire **before** plugging in. Reversed polarity can destro
 |---|---|
 | `stl/tvgotchi_esp32_shell.stl` | front face down |
 | `stl/tvgotchi_esp32_lid.stl` | back face down |
-| `stl/tvgotchi_esp32_cap.stl` | print 4 |
+| `stl/tvgotchi_esp32_cap.stl` | print 4, these are the buttons |
+| `stl/tvgotchi_esp32_comb.stl` | cable comb, lies flat |
+| `stl/tvgotchi_esp32_bar.stl` | battery bar |
 
 Source: `enclosure/tvgotchi_esp32.scad`.
 
@@ -43,12 +45,15 @@ Source: `enclosure/tvgotchi_esp32.scad`.
 1. Drop the four key caps into the holes from the inside, flat side showing inwards.
 2. Plug the 13 wires into the screen board.
 3. Lay the screen board against the front and fix it with 3 × M2.5 × 4. The fourth corner has no free hole.
+   Push the cable comb up over the wires, close behind the plugs, until it clicks into the ceiling.
 4. On the back lid: screw on the USB panel connector, slide the ESP32 board into its holders (USB end towards
-   the side with the longer free space), lay the battery in the tray.
+   the side with the longer free space), lay the battery in the tray, then push the bar into the two notches.
+   Put a zip tie through the loop next to the board and around the wires, not too tight.
 5. Connect wires, USB plug and battery (after the polarity check).
 6. Put the lid on, top hook first, and fix it with 2 × M2.5 × 8 from underneath.
 
 ## Measure when the parts arrive
+- How far the wire plugs stick out of the screen socket (assumed 14 mm). The cable comb sits right behind them.
 - ESP32 board size (assumed 48 × 28 × 1.6 mm) and what sits near its short ends, where the holders grip.
 - The USB panel connector: opening (assumed 12 × 8 mm) and body depth. Its two holes are 18 mm apart.
 - Screen board hole positions and key height (taken from the maker's 3D model).

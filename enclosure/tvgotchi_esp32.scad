@@ -1,5 +1,6 @@
 // TVgotchi enclosure, ESP32 version: Waveshare 2.7in e-Paper HAT + ESP32 DevKit LiPo + LiPo battery. mm.
 // Front = -Y, up = +Z. Set part to "shell", "lid", "cap" (print 4), "asm" or "view".
+// Cable comb ("comb"): holds the plugs in the screen socket. Battery bar ("bar"): keeps the battery down.
 // DRAFT: not test printed. MEASURE the items marked so when the parts arrive.
 part="shell";
 W=90; H=61; D=48; R=5; Ri=1.5; wall=2; front=3; lidT=2; gap=0.25;
@@ -11,6 +12,9 @@ usb_hole=[12,8];               // panel micro-USB opening: MEASURE
 usb_c=[0,46.5];                // its centre on the back
 esp=[48,28,1.6];               // ESP32 board: MEASURE
 esp_x=-34; esp_z=14; esp_y=39.9;
+plug_y=33.4;                   // back end of the wire plugs (19.3 socket face + 14 plug): MEASURE
+comb_x=[-37,17];               // cable comb ends, outside the 20 socket columns
+col0=-34.0; pitch=2.54;        // first socket column
 $fn=48;
 module body(w,z0,h,d,r){ hull() for(x=[-w/2+r,w/2-r], z=[z0+r,z0+h-r]) translate([x,0,z]) rotate([-90,0,0]) cylinder(r=r,h=d); }
 module ycyl(x,y,z,d,h){ translate([x,y,z]) rotate([-90,0,0]) cylinder(d=d,h=h); }
@@ -25,6 +29,7 @@ module shell(){
     for(x=[-32.5,32.5]) translate([x,42,-1]){ cylinder(d=2.8,h=wall+2);          // 2 screws from below
       cylinder(d1=6.4,d2=2.8,h=2.6); }
     translate([-9,37,H-wall-0.01]) cube([18,3.2,1.2]);                           // catch for the lid hook
+    for(x=[comb_x[0],comb_x[1]-3]) translate([x-0.15,plug_y-0.15,H-wall-0.01]) cube([3.3,2.3,1.2]);  // cable comb
   }
   difference(){                                                                  // screw posts for the screen board
     for(p=screws) ycyl(p[0],front-0.1,p[1],5.5,1.2);
@@ -48,6 +53,14 @@ module lid(){
       translate([-26.8,7.4,wall+gap]) cube([53.6,D-lidT-7.4+0.1,1.25]);          // battery tray
       for(x=[-26.8,25.6]) translate([x,7.4,wall+gap]) cube([1.2,D-lidT-7.4+0.1,2.75]);
       translate([-10,7.4,wall+gap]) cube([20,0.9,3.25]);                         // battery front stop
+      for(x=[-28,25.6]) difference(){                                            // walls that carry the battery bar
+        translate([x,22,wall+gap]) cube([2.4,D-lidT-22+0.1,13.9-wall-gap]);
+        translate([x-1,21,11.8]) cube([4.4,4,1.3]);
+      }
+      difference(){                                                              // zip tie bridge for the wires
+        translate([20,D-lidT-4,24]) cube([4,4+0.1,9]);
+        translate([19,D-lidT-2.6,26.5]) cube([6,1.8,4]);
+      }
       for(x=[-36,29]) translate([x,38,wall+gap]) cube([7,D-lidT-38+0.1,6]);      // blocks for the bottom screws
       for(end=[0,1]) for(z=[esp_z+3,esp_z+19])                                   // holders for the ESP32 board
         translate([end==0 ? esp_x-2 : esp_x+esp[0]-1, esp_y-1.4, z]) cube([3,D-lidT-esp_y+1.5,6]);
@@ -61,16 +74,32 @@ module lid(){
     for(x=[-30,-22,22,30]) translate([x-1.5,D-lidT-1,44]) cube([3,lidT+2,10]);    // vents
   }
 }
+module comb(){                                   // push up over the wires until the two tabs click into the ceiling
+  difference(){
+    translate([comb_x[0],plug_y,51.5]) cube([comb_x[1]-comb_x[0],2,H-wall-51.5-0.2]);
+    for(i=[0:19]) translate([col0+i*pitch-0.8,plug_y-1,52.8]) cube([1.6,4,12]);      // one slot per column, open upwards
+  }
+  for(x=[comb_x[0],comb_x[1]-3]) translate([x,plug_y,H-wall-0.3]){ cube([3,2,1.2]);
+    translate([0,0,0.5]) hull(){ translate([0,2,0]) cube([3,0.01,0.7]); translate([0,2.3,0.3]) cube([3,0.01,0.1]); } }
+}
+module bar(){                                    // slides into the two notches of the battery walls
+  translate([-28,22.1,11.85]) cube([56,2.8,1.2]);
+}
 module cap(){ ycyl(0,-1.5,0,5.9,2.9); ycyl(0,0.7,0,8,0.7); }
 
 if(part=="shell") rotate([90,0,0]) shell_final();
 if(part=="lid") translate([0,0,D]) rotate([-90,0,0]) lid();
+if(part=="comb") translate([0,0,plug_y+2.3]) rotate([-90,0,0]) comb();
+if(part=="combasm") comb();
+if(part=="barasm") bar();
+if(part=="bar") translate([0,0,-11.85]) bar();
 if(part=="cap") translate([0,0,1.4]) rotate([-90,0,0]) cap();
 if(part=="asm") shell_final();
 if(part=="lidasm") lid();
 if(part=="caps") for(z=keys) translate([keyx,0,z]) cap();
 if(part=="view"){
   color([0.93,0.93,0.91]){ shell_final(); lid(); }
+  color([0.9,0.6,0.2]){ comb(); bar(); }
   color([0.12,0.12,0.12]) for(z=keys) translate([keyx,0,z]) cap();
   color([0.62,0.65,0.6]) translate([-29+sx,3,zc-19.5]) cube([58,0.3,39]);
 }
