@@ -56,6 +56,7 @@ static void use(int size, bool white = false) {
                    : size >= 14 ? u8g2_font_helvB14_tf : size >= 12 ? u8g2_font_helvB12_tf
                    : size >= 10 ? u8g2_font_helvB10_tf : u8g2_font_helvB08_tf;
   font.setFont(f);
+  font.setFontMode(1);
   font.setForegroundColor(white ? GxEPD_WHITE : GxEPD_BLACK);
 }
 
