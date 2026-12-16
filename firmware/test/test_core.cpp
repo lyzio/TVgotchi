@@ -20,6 +20,23 @@ static double at(int d, int h = 12, int m = 0) { return localTime(2026, 12, d, h
 
 static Game fresh(double now) { Game g; g.start(now); return g; }
 
+static bool has(const std::string &text, const char *part) {      // without regard to capital letters
+  std::string a = text, b = part;
+  for (char &c : a) c = (char)tolower((unsigned char)c);
+  for (char &c : b) c = (char)tolower((unsigned char)c);
+  return a.find(b) != std::string::npos;
+}
+
+// A made-up installed character, to see that its words are used and that the dog takes over when they are missing.
+static Voice FAKE_EN, FAKE_ES;
+static const Voice *fakeLookup(const char *character, const char *language) {
+  if (std::string(character) != "star") return nullptr;                 // only "star" is installed
+  if (std::string(language) == "en") return &FAKE_EN;
+  if (std::string(language) == "es") return &FAKE_ES;
+  return nullptr;
+}
+static void fill(Voice &v, const char *line) { const char **p = (const char **)&v; for (int i = 0; i < VOICE_LINES; i++) p[i] = line; }
+
 int main() {
   setenv("TZ", "CET-1CEST,M3.5.0,M10.5.0/3", 1);
   tzset();
@@ -98,10 +115,10 @@ int main() {
     for (auto &x : m) printf("  %s\n", x.c_str());
     CHECK(m.size() == 3); CHECK(m[0] == "Tomorrow: Mum"); CHECK(m[2] == "Lund: 3°, cloudy. Max 3° today."); }
 
-  { State a; a.name = "A\tb\\n"; a.startupMessage = "two\nlines"; a.stock = 123.5; a.vacation = true;
+  { State a; a.name = "A\tb\\n"; a.figureLanguage = "sv"; a.startupMessage = "two\nlines"; a.stock = 123.5; a.vacation = true;
     a.counted = {"i1@2026-12-01"}; a.dates = {{"2026-12-24", "Jul\nafton", true}};
     State b; unpack(pack(a), b);
-    CHECK(pack(a) == pack(b)); CHECK(b.name == a.name); CHECK(b.dates[0].text == "Jul\nafton"); }
+    CHECK(pack(a) == pack(b)); CHECK(b.name == a.name); CHECK(b.figureLanguage == "sv"); CHECK(b.dates[0].text == "Jul\nafton"); }
 
   { Game g = fresh(t0); g.seed(12345); std::set<std::string> heard; std::string previous; bool repeated = false;
     for (int i = 0; i < 60; i++) { g.press(FEED, t0 + HOUR_S + i); repeated = repeated || g.s.say == previous;
@@ -119,16 +136,15 @@ int main() {
         || g.s.say.find("SNOW") != std::string::npos; }
     CHECK(snow); }
 
-  { Game g = fresh(t0); g.s.character = "astronaut"; double now = t0 + HOUR_S;
+  { Game g = fresh(t0); double now = t0 + HOUR_S;
     g.c.passes.resize(1); g.c.passes[0].start = now + 600;
     bool station = false, moonSaid = false, raw = false;
-    for (int i = 0; i < 100; i++) { g.press(FEED, now + i); station = station || g.s.say.find("station") != std::string::npos
-        || g.s.say.find("ISS") != std::string::npos; moonSaid = moonSaid || g.s.say.find("moon") != std::string::npos;
-      raw = raw || g.s.say.find("{time}") != std::string::npos; }
+    for (int i = 0; i < 100; i++) { g.press(FEED, now + i); station = station || has(g.s.say, "station at") || has(g.s.say, "flying house");
+      moonSaid = moonSaid || has(g.s.say, "moon"); raw = raw || g.s.say.find("{time}") != std::string::npos; }
     CHECK(station); CHECK(moonSaid); CHECK(!raw); }
 
-  { Game g = fresh(t0); g.s.character = "astronaut"; bool station = false;   // no pass, nothing made up
-    for (int i = 0; i < 100; i++) { g.press(FEED, t0 + HOUR_S + i); station = station || g.s.say.find("station") != std::string::npos; }
+  { Game g = fresh(t0); bool station = false;                // no pass, nothing made up
+    for (int i = 0; i < 100; i++) { g.press(FEED, t0 + HOUR_S + i); station = station || has(g.s.say, "station at") || has(g.s.say, "flying house"); }
     CHECK(!station); }
 
   { Game g = fresh(t0); double solstice = 1797850800; bool replied = false;   // 21 December 2026, noon in Sweden
@@ -146,9 +162,11 @@ int main() {
       CHECK(n <= 48); } }
 
   { size_t longest = 0;                                     // every line must fit in the speech bubble
-    for (auto &character : VOICES) for (const Voice &v : character) {
+    CHECK(sizeof(Voice) / sizeof(char *) == (size_t)VOICE_LINES);
+    for (const Voice &v : DOG_VOICES) {
       const char *const *all = v.fed;
-      for (size_t i = 0; i < sizeof(Voice) / sizeof(char *); i++) {
+      for (int i = 0; i < VOICE_LINES; i++) {
+        CHECK(all[i] && *all[i]);
         size_t n = 0; for (const char *p = all[i]; *p; p++) n += (*p & 0xC0) != 0x80;
         longest = n > longest ? n : longest; } }
     CHECK(longest <= 48); }
@@ -159,11 +177,37 @@ int main() {
     CHECK(g.screen(t0 + OLD_AT + 6 * DAY_S).stage == ADULT);
     CHECK(g.screen(t0 + OLD_AT + 8 * DAY_S).stage == EGG); CHECK(g.s.farewell == 0); }
 
-  { Game g = fresh(t0); g.setCharacter("dog", t0 + 60); CHECK(g.s.character == "dog"); CHECK(g.s.farewell == 0); }  // an egg
-  { Game g = fresh(t0); g.setCharacter("dog", t0 + DAY_S); CHECK(g.s.character == "star"); CHECK(g.s.farewell == FAREWELL);
-    g.setCharacter("star", t0 + DAY_S + 1); CHECK(g.s.farewell == 0); CHECK(g.s.nextCharacter.empty());
-    g.setCharacter("dog", t0 + DAY_S + 2); CHECK(g.screen(t0 + 7 * DAY_S).stage != EGG);
-    CHECK(g.screen(t0 + 9 * DAY_S).stage == EGG); CHECK(g.s.character == "dog"); CHECK(g.s.nextCharacter.empty()); }
+  { Game g = fresh(t0); CHECK(g.s.character == "dog"); CHECK(g.s.figureLanguage == "en"); }   // the space dog is the start
+
+  { Game g = fresh(t0); g.setCharacter("star", t0 + 60); CHECK(g.s.character == "star"); CHECK(g.s.farewell == 0); }  // an egg: at once
+  { Game g = fresh(t0); double n = t0 + DAY_S; g.press(FEED, n); CHECK(g.screen(n).stage != EGG);
+    g.setCharacter("star", n);                                // not an egg: gone at once, a new egg comes
+    CHECK(g.s.character == "star"); CHECK(g.screen(n).stage == EGG); CHECK(g.s.farewell == 0);
+    g.setCharacter("dog", n + 5); CHECK(g.s.character == "dog"); CHECK(g.screen(n + 5).stage == EGG); }
+  { Game g = fresh(t0); double n = t0 + DAY_S; g.setCharacter("dog", n);        // the same one again: nothing happens
+    CHECK(g.screen(n).stage != EGG); CHECK(g.s.age > 0.9 * DAY_S); }
+  { Game g = fresh(t0); g.setCharacter("", t0); g.setCharacter("../x", t0); g.setCharacter("Star", t0);
+    g.setCharacter("abcdefghijklmnopqrstuvwxyz", t0); CHECK(g.s.character == "dog"); }       // only plain names
+
+  { Game g = fresh(t0); g.s.figureLanguage = "sv"; g.setCharacter("star", t0 + 60); g.setCharacter("dog", t0 + 120);
+    CHECK(g.s.figureLanguage == "sv"); }                      // the choice of language stays when switching
+  { Game g = fresh(t0); g.s.figureLanguage = "es"; g.installed("star", t0 + 60);       // a new package: new egg, English again
+    CHECK(g.s.character == "star"); CHECK(g.s.figureLanguage == "en");
+    g.s.figureLanguage = "es"; double n = t0 + DAY_S; g.press(FEED, n); g.installed("star", n);   // the same one: only an update
+    CHECK(g.s.figureLanguage == "es"); CHECK(g.screen(n).stage != EGG); }
+
+  { fill(FAKE_EN, "Hi from the star"); fill(FAKE_ES, "Hola desde la estrella"); voiceLookup = fakeLookup;
+    Game g = fresh(t0); g.s.character = "star"; g.s.figureLanguage = "es"; g.press(FEED, t0 + HOUR_S);
+    CHECK(g.s.say == "Hola desde la estrella");                                 // its words, in its language
+    g.s.figureLanguage = "sv"; g.press(FEED, t0 + HOUR_S + 100);
+    CHECK(g.s.say == "Hi from the star");                                       // no Swedish: English of its own
+    g.s.character = "planet"; g.press(FEED, t0 + HOUR_S + 200);
+    CHECK(g.s.say != "Hi from the star" && g.s.say != "Hola desde la estrella"); // not installed: the dog says it
+    { bool swedishDog = g.s.say.compare(0, 5, "Today") == 0;                     // or a sky event of the day
+      const char *const *all = DOG_VOICES[2].fed;
+      for (int i = 0; i < VOICE_LINES; i++) swedishDog = swedishDog || g.s.say == all[i];
+      CHECK(swedishDog); }
+    voiceLookup = nullptr; }
 
   { Cache c; c.weather = {{at(1), -2.5f, 7}}; c.weatherAt = at(1); c.events = {{"2026-12-02", "09:00", "A\tb"}};
     c.passes = {{at(1), at(1) + 60}}; c.placeName = "Lund"; c.weatherStatus = "ok"; c.lat = 55.7;

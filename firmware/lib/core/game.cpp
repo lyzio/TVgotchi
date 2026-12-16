@@ -5,11 +5,21 @@
 #include <algorithm>
 #include <cmath>
 
+VoiceLookup voiceLookup = nullptr;   // set by the program when it can read installed characters
+
 namespace tv {
 
 static const Text &words(const State &s) { return TEXTS[s.language == "es" ? 1 : 0]; }
 
-static int voiceOf(const std::string &c) { return c == "astronaut" ? 1 : c == "planet" ? 2 : c == "dog" ? 3 : 0; }
+// What the character says. The space dog is built in and is the fallback: for a character that is not installed,
+// or whose package is broken, and for a language it does not have it is the English of that character, or else the dog.
+static const Voice &voiceOf(const State &s) {
+  if (s.character != "dog" && voiceLookup) {
+    if (const Voice *v = voiceLookup(s.character.c_str(), s.figureLanguage.c_str())) return *v;
+    if (const Voice *v = voiceLookup(s.character.c_str(), "en")) return *v;
+  }
+  return DOG_VOICES[s.figureLanguage == "es" ? 1 : s.figureLanguage == "sv" ? 2 : 0];
+}
 
 // The same pick for the same ten minutes, so the screen does not change every time it is checked.
 static uint32_t slotPick(double now, uint32_t salt) {
@@ -37,7 +47,7 @@ uint32_t Game::roll() {
 // An answer to food or a cuddle. Sometimes about the weather, the space station or the moon.
 // Never the same line twice in a row.
 std::string Game::reply(Key key, double now) {
-  const Voice &v = VOICES[voiceOf(s.character)][s.language == "es"];
+  const Voice &v = voiceOf(s);
   const char *const *lines = key == FEED ? v.fed : v.petted;
   int count = 6;
   std::string time;
@@ -147,8 +157,7 @@ void Game::tick(double now) {
 void Game::newborn(double now) {
   s.age = 0; s.stock = MEAL; s.sincePet = 0; s.say.clear(); s.sayUntil = 0;
   s.trainSince = now; s.counted.clear(); s.trained.clear();
-  if (!s.nextCharacter.empty()) s.character = s.nextCharacter;
-  s.nextCharacter.clear(); s.farewell = 0;
+  s.farewell = 0;
 }
 
 void Game::prepare(double now) {
@@ -172,21 +181,22 @@ void Game::setVacation(bool on, int days, double now) {
   if (days || !s.vacation) { s.vacation = true; s.vacationUntil = now + (days ? days : VACATION_DAYS) * DAY_S; }
 }
 
+// Another character: the old one is gone at once and a new egg of the new one comes. (The settings page asks first.)
 void Game::setCharacter(const std::string &name, double now) {
-  if (name != "star" && name != "astronaut" && name != "planet" && name != "dog") return;
+  if (name.empty() || name.size() > 24) return;
+  for (char c : name) if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_')) return;
   tick(now);
-  if (name == s.character) {                   // changed their mind: nobody has to leave
-    if (!s.nextCharacter.empty() && s.age < OLD_AT) s.farewell = 0;
-    s.nextCharacter.clear();
-    return;
-  }
-  if (stageOf(s.age) == EGG) {                 // nobody has hatched, so nobody to say goodbye to
-    s.character = name;
-    newborn(now);
-    return;
-  }
-  s.nextCharacter = name;                      // a week of goodbye first
-  if (s.farewell <= 0) s.farewell = FAREWELL;
+  if (name == s.character) return;
+  s.character = name;
+  newborn(now);
+}
+
+// A package was installed. It replaces the one that was there. A package of another character starts a new egg and
+// a new choice of language; the same one again is only an update, so nothing about the character changes.
+void Game::installed(const std::string &name, double now) {
+  if (name == s.character) return;
+  s.figureLanguage = "en";
+  setCharacter(name, now);
 }
 
 void Game::addTraining(const std::vector<Activity> &found, double now) {
@@ -244,7 +254,7 @@ Screen Game::screen(double now) {
   bool passing = false;
   for (const Pass &p : c.passes) passing = passing || (p.start - 120 <= now && now < p.end);
   std::string say;
-  const Voice &voice = VOICES[voiceOf(s.character)][s.language == "es"];
+  const Voice &voice = voiceOf(s);
   if (night) {
     out.mood = SLEEP;
   } else if (!s.say.empty() && now < s.sayUntil) {

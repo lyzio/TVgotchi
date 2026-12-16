@@ -1,0 +1,134 @@
+{
+ "en": {
+  "fed": [
+   "Log: rations received. Excellent.",
+   "Mission fuel loaded. Thank you.",
+   "Tastes better than the tube food.",
+   "Stomach status: nominal.",
+   "Thanks, {name}. Noted in the log.",
+   "Snack docked successfully."
+  ],
+  "petted": [
+   "Log: cuddle received. Morale up.",
+   "Gravity feels friendlier now.",
+   "Comfort levels: optimal.",
+   "Thank you, crewmate {name}.",
+   "Unexpected hug. Data is positive.",
+   "I'll file that under 'good'."
+  ],
+  "hungry": [
+   "Log: rations running low.",
+   "Requesting a small supply drop.",
+   "My tank reads nearly empty.",
+   "Snack window is now open."
+  ],
+  "lonely": [
+   "Ground control, hug requested.",
+   "It's quiet up here. Visit?",
+   "Room for one more in orbit.",
+   "Morale could use a boost."
+  ],
+  "chatter": [
+   "Log: all quiet. Pleasantly so.",
+   "I checked the stars. Still there.",
+   "Fun fact: space smells odd.",
+   "Tuning in to some orbit beats.",
+   "Curious. Tell me about your day.",
+   "Today's mission: take it easy.",
+   "Window view: ten out of ten.",
+   "Floating is mostly falling."
+  ],
+  "cold": [
+   "Log: cold out. Wear layers.",
+   "Suit heating on. You too?"
+  ],
+  "warm": [
+   "Log: warm. Hydration advised.",
+   "Visor down. Bright out there."
+  ],
+  "rain": [
+   "Log: wet outside. Stay dry.",
+   "Rain detected. I'm staying in."
+  ],
+  "snow": [
+   "Log: snow. Moon boots approved.",
+   "Frozen water falling. Fascinating."
+  ],
+  "moon": [
+   "Log: new moon. Dark, good stars.",
+   "Log: full moon. Excellent view.",
+   "Log: moon waxing. On schedule.",
+   "Log: moon waning. As expected."
+  ],
+  "station": [
+   "Log: station pass at {time}.",
+   "At {time}, look up. That's the ISS."
+  ]
+ },
+ "es": {
+  "fed": [
+   "Bitácora: ración recibida. Bien.",
+   "Combustible cargado. Gracias.",
+   "Mejor que la comida en tubo.",
+   "Estado del estómago: nominal.",
+   "Gracias, {name}. Anotado.",
+   "Acoplamiento de merienda logrado."
+  ],
+  "petted": [
+   "Bitácora: mimo. Moral alta.",
+   "La gravedad ya es más amable.",
+   "Nivel de confort: óptimo.",
+   "Gracias, {name}, gran tripulante.",
+   "Abrazo inesperado. Datos buenos.",
+   "Lo archivo en 'cosas buenas'."
+  ],
+  "hungry": [
+   "Bitácora: quedan pocas raciones.",
+   "Pido un envío de provisiones.",
+   "El depósito marca casi vacío.",
+   "Ventana de merienda abierta."
+  ],
+  "lonely": [
+   "Control, solicito un abrazo.",
+   "Qué silencio. ¿Una visita?",
+   "Cabe uno más en órbita.",
+   "La moral pide un empujón."
+  ],
+  "chatter": [
+   "Bitácora: calma. Muy agradable.",
+   "He mirado: siguen las estrellas.",
+   "Dato: el espacio huele raro.",
+   "Sintonizando ritmos de órbita.",
+   "Curioso. Cuéntame tu día.",
+   "Misión de hoy: con calma.",
+   "Vistas desde la ventana: diez.",
+   "Flotar es casi caer."
+  ],
+  "cold": [
+   "Bitácora: frío. Usa capas.",
+   "Calefacción puesta. ¿Y tú?"
+  ],
+  "warm": [
+   "Bitácora: calor. Bebe agua.",
+   "Visera bajada. Mucho sol."
+  ],
+  "rain": [
+   "Bitácora: lluvia. No te mojes.",
+   "Detecto lluvia. Me quedo dentro."
+  ],
+  "snow": [
+   "Bitácora: nieve. Botas lunares.",
+   "Agua helada cayendo. Fascinante."
+  ],
+  "moon": [
+   "Bitácora: luna nueva. Más estrellas.",
+   "Bitácora: luna llena. Gran vista.",
+   "Bitácora: luna creciente. Puntual.",
+   "Bitácora: luna menguante. Normal."
+  ],
+  "station": [
+   "Bitácora: la estación a las {time}.",
+   "A las {time}, mira arriba: la EEI."
+  ]
+ }
+}

@@ -1,0 +1,134 @@
+{
+ "en": {
+  "fed": [
+   "Yum! Snacks fit for a superstar!",
+   "Mmm, glitter on the side, please!",
+   "Delicious, darling. Encore!",
+   "Now I can shine all night!",
+   "Thank you, {name}! You spoil me.",
+   "A five-star meal for a star!"
+  ],
+  "petted": [
+   "Ooh, I shine better already!",
+   "You're simply dazzling, {name}!",
+   "Cuddles! My favourite applause.",
+   "Careful, I might sparkle on you!",
+   "That was fabulous, darling.",
+   "You've got great taste in friends!"
+  ],
+  "hungry": [
+   "A little snack for your diva?",
+   "My sparkle could use a bite.",
+   "Backstage snacks, anyone?",
+   "Dinner and a show? I'm ready!"
+  ],
+  "lonely": [
+   "My stage has room for two!",
+   "Cuddle break, superstar?",
+   "I saved you a front row seat.",
+   "A hug would suit us both!"
+  ],
+  "chatter": [
+   "Tonight's playlist is all bangers!",
+   "Is this my good side? All of them!",
+   "You look fabulous today, {name}!",
+   "Dance break! Just one song?",
+   "I practised my twinkle. Watch!",
+   "Every day is a little premiere.",
+   "Space has great lighting.",
+   "You're on my guest list forever."
+  ],
+  "cold": [
+   "Brr! Cosy scarf, very glamorous.",
+   "Cold out! Bundle up, darling."
+  ],
+  "warm": [
+   "Warm out! Shades on, superstar.",
+   "So sunny! Almost as bright as me."
+  ],
+  "rain": [
+   "Rainy day? Disco indoors!",
+   "Take an umbrella, make it fashion."
+  ],
+  "snow": [
+   "Snow! Free glitter from the sky!",
+   "Snowflakes: my tiny fan club."
+  ],
+  "moon": [
+   "New moon! All eyes on me tonight.",
+   "Full moon! What a spotlight!",
+   "The moon is growing. So am I!",
+   "Moon's shrinking. Still fabulous."
+  ],
+  "station": [
+   "Space station at {time}! Wave!",
+   "{time}: the station. Pose for it!"
+  ]
+ },
+ "es": {
+  "fed": [
+   "¡Ñam! ¡Comida de superestrella!",
+   "Mmm, con purpurina, por favor.",
+   "Delicioso, cielo. ¡Otra vez!",
+   "¡Ahora brillo toda la noche!",
+   "¡Gracias, {name}! Qué mimo.",
+   "¡Cinco estrellas para una estrella!"
+  ],
+  "petted": [
+   "¡Uy, ya brillo más!",
+   "¡Eres deslumbrante, {name}!",
+   "¡Mimos! Mi aplauso favorito.",
+   "¡Cuidado, que salpico brillo!",
+   "Ha sido fabuloso, cielo.",
+   "¡Qué buen gusto tienes!"
+  ],
+  "hungry": [
+   "¿Un bocadito para tu diva?",
+   "A mi brillo le falta un bocado.",
+   "¿Algo de picar en el camerino?",
+   "¿Cena y espectáculo? ¡Lista!"
+  ],
+  "lonely": [
+   "¡En mi escenario caben dos!",
+   "¿Pausa de mimos, estrella?",
+   "Te guardé sitio en primera fila.",
+   "Un abrazo nos sienta bien."
+  ],
+  "chatter": [
+   "¡Hoy solo suenan temazos!",
+   "¿Mi lado bueno? ¡Todos!",
+   "¡Hoy estás genial, {name}!",
+   "¡A bailar! ¿Una canción?",
+   "He ensayado mi destello. ¡Mira!",
+   "Cada día es un estreno.",
+   "En el espacio hay buena luz.",
+   "Siempre estás en mi lista VIP."
+  ],
+  "cold": [
+   "¡Brr! Bufanda con mucho estilo.",
+   "Hace frío. ¡Abrígate, cielo!"
+  ],
+  "warm": [
+   "¡Qué calor! Gafas de estrella.",
+   "¡Qué sol! Casi brilla como yo."
+  ],
+  "rain": [
+   "¿Llueve? ¡Disco en casa!",
+   "Paraguas, pero con estilo."
+  ],
+  "snow": [
+   "¡Nieve! ¡Purpurina gratis!",
+   "Los copos son mis fans."
+  ],
+  "moon": [
+   "¡Luna nueva! Hoy brillo yo sola.",
+   "¡Luna llena! ¡Qué foco!",
+   "La luna crece. ¡Y yo también!",
+   "La luna mengua. Yo, fabulosa."
+  ],
+  "station": [
+   "¡Estación a las {time}! ¡Saluda!",
+   "{time}: la estación. ¡A posar!"
+  ]
+ }
+}

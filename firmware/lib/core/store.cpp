@@ -24,8 +24,8 @@ static std::string unescape(const std::string &v) {
   return out;
 }
 
-#define TEXT_FIELDS(X) X(name) X(character) X(language) X(birthday) X(startupMessage) X(timezone) X(say) \
-  X(sleepFrom) X(sleepTo) X(place) X(icsUrl) X(intervalsKey) X(trained) X(nextCharacter)
+#define TEXT_FIELDS(X) X(name) X(character) X(language) X(figureLanguage) X(birthday) X(startupMessage) X(timezone) X(say) \
+  X(sleepFrom) X(sleepTo) X(place) X(icsUrl) X(intervalsKey) X(trained)
 #define NUMBER_FIELDS(X) X(age) X(stock) X(sincePet) X(lastTick) X(sayUntil) X(vacationUntil) X(peekUntil) \
   X(newsUntil) X(trainSince) X(farewell)
 #define FLAG_FIELDS(X) X(vacation) X(welcome) X(timeGuessed)
