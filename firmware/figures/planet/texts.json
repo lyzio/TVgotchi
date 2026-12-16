@@ -1,5 +1,6 @@
 {
  "en": {
+  "name": "Planet",
   "fed": [
    "Mmm... warm all the way to my core.",
    "That was lovely. I'll orbit on it.",
@@ -66,6 +67,7 @@
   ]
  },
  "es": {
+  "name": "Planeta",
   "fed": [
    "Mmm... calentito hasta el núcleo.",
    "Qué rico. Orbitaré contento.",

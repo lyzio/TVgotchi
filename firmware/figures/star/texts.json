@@ -1,5 +1,6 @@
 {
  "en": {
+  "name": "Star",
   "fed": [
    "Yum! Snacks fit for a superstar!",
    "Mmm, glitter on the side, please!",
@@ -66,6 +67,7 @@
   ]
  },
  "es": {
+  "name": "Estrella",
   "fed": [
    "¡Ñam! ¡Comida de superestrella!",
    "Mmm, con purpurina, por favor.",

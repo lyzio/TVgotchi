@@ -1,5 +1,6 @@
 {
  "en": {
+  "name": "Astronaut",
   "fed": [
    "Log: rations received. Excellent.",
    "Mission fuel loaded. Thank you.",
@@ -66,6 +67,7 @@
   ]
  },
  "es": {
+  "name": "Astronauta",
   "fed": [
    "Bitácora: ración recibida. Bien.",
    "Combustible cargado. Gracias.",
