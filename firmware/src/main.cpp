@@ -9,6 +9,7 @@
 #include <time.h>
 #include "config.h"
 #include "draw.h"
+#include "figures.h"
 #include "net.h"
 #include "store.h"
 #include "web.h"
@@ -204,6 +205,8 @@ void setup() {
   for (int pin : PINS) pinMode(pin, INPUT_PULLUP);
   delay(20);
   bool switchScreen = digitalRead(PIN_FEED) == LOW;   // key 1 held at start: the other screen version
+  figuresBegin();                                     // the installed character, if there is one
+  voiceLookup = figureVoice;
   load();
   loadCache(game.c);
   game.seed(esp_random());

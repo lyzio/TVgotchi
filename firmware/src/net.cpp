@@ -13,6 +13,7 @@
 #include <time.h>
 #include "config.h"
 #include "feeds.h"
+#include "figures.h"
 #include "store.h"
 
 extern const uint8_t certs_start[] asm("_binary_data_x509_crt_bundle_bin_start");
@@ -351,4 +352,74 @@ bool installUpdate(const String &url, const String &sha256) {
   for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", sum[i]);
   if (left != 0 || !sha256.equalsIgnoreCase(hex)) { Update.abort(); return false; }
   return Update.end();
+}
+
+// The characters that belong to a release are files named <name>.tvg, each with a preview <name>.bmp. The newest
+// release that has any is the one that is offered.
+bool availableFigures(std::vector<FigureOffer> &out) {
+  out.clear();
+  JsonDocument doc, filter;
+  filter[0]["draft"] = true;
+  for (const char *k : {"name", "browser_download_url", "digest", "size"}) filter[0]["assets"][0][k] = true;
+  if (!getJson("https://api.github.com/repos/" REPO "/releases?per_page=10", doc, filter)) return false;
+  const String start = "https://github.com/" REPO "/";
+  for (JsonObject release : doc.as<JsonArray>()) {
+    if (release["draft"] | false) continue;
+    for (JsonObject asset : release["assets"].as<JsonArray>()) {
+      String name = asset["name"] | "", link = asset["browser_download_url"] | "", digest = asset["digest"] | "";
+      if (!name.endsWith(".tvg") || !link.startsWith(start) || !digest.startsWith("sha256:") || out.size() >= 8) continue;
+      String id = name.substring(0, name.length() - 4);
+      bool plain = id.length() > 0 && id.length() <= 24 && id != "dog";
+      for (size_t i = 0; i < id.length() && plain; i++) {
+        char c = id[i];
+        plain = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_';
+      }
+      if (!plain) continue;
+      FigureOffer offer{id, link, digest.substring(7), "", (int)(asset["size"] | 0)};
+      for (JsonObject other : release["assets"].as<JsonArray>()) {
+        String otherLink = other["browser_download_url"] | "";
+        if (String(other["name"] | "") == id + ".bmp" && otherLink.startsWith(start)) offer.previewUrl = otherLink;
+      }
+      out.push_back(offer);
+    }
+    if (!out.empty()) break;
+  }
+  return true;
+}
+
+// Written to a file first and checked in every way before it replaces the one that is installed.
+std::string installFigure(const String &url, const String &sha256, std::string &id) {
+  std::unique_ptr<Request> r(new Request(url));
+  if (!r->get()) return "could not download the file";
+  int size = r->http.getSize();
+  if (size <= 0 || size > (int)tv::PACKAGE_MAX_FILE) return "the file has the wrong size";
+  if (!figureInstallBegin(size)) return "there is not enough room";
+  mbedtls_md_context_t md;
+  mbedtls_md_init(&md);
+  mbedtls_md_setup(&md, mbedtls_md_info_from_type(MBEDTLS_MD_SHA256), 0);
+  mbedtls_md_starts(&md);
+  Stream &in = r->http.getStream();
+  static uint8_t buf[1024];
+  int left = size;
+  unsigned long heard = millis();
+  bool saved = true;
+  while (left > 0 && millis() - heard < 15000) {
+    int n = in.available();
+    if (!n) { delay(5); continue; }
+    n = in.readBytes(buf, std::min({n, left, (int)sizeof buf}));
+    if (n <= 0) break;
+    if (!figureInstallWrite(buf, n)) { saved = false; break; }
+    mbedtls_md_update(&md, buf, n);
+    left -= n;
+    heard = millis();
+  }
+  uint8_t sum[32];
+  mbedtls_md_finish(&md, sum);
+  mbedtls_md_free(&md);
+  char hex[65];
+  for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", sum[i]);
+  if (!saved) { figureInstallAbort(); return "the file could not be saved"; }
+  if (left != 0) { figureInstallAbort(); return "the download was cut off"; }
+  if (!sha256.equalsIgnoreCase(hex)) { figureInstallAbort(); return "the file did not arrive unharmed"; }
+  return figureInstallEnd(id);
 }

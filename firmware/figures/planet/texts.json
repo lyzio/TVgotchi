@@ -1,0 +1,136 @@
+{
+ "en": {
+  "name": "Planet",
+  "fed": [
+   "Mmm... warm all the way to my core.",
+   "That was lovely. I'll orbit on it.",
+   "Slow bites. Very good.",
+   "My rings feel fuller now.",
+   "Thank you, {name}...",
+   "Like spring arriving inside."
+  ],
+  "petted": [
+   "Mmm... even my rings feel warmer.",
+   "So soft... I could drift for ages.",
+   "That settles my orbit.",
+   "You're a gentle moon, {name}.",
+   "Like a long summer evening.",
+   "Stay a moment... this is nice."
+  ],
+  "hungry": [
+   "A little something, when you can...",
+   "My core is rumbling softly...",
+   "A snack would be a nice season.",
+   "No rush... but I could eat."
+  ],
+  "lonely": [
+   "Come drift with me a while?",
+   "A small hug, when it suits you.",
+   "My orbit has a cosy spot.",
+   "I was thinking of you, softly."
+  ],
+  "chatter": [
+   "Round and round... I like it.",
+   "Listening to something slow...",
+   "The stars are humming tonight.",
+   "Breathe in... and out again.",
+   "Every season has its song.",
+   "I counted my rings. All there.",
+   "No hurry out here, {name}.",
+   "Today feels like a soft chord."
+  ],
+  "cold": [
+   "Chilly... a blanket season.",
+   "Cold air. Wrap up gently..."
+  ],
+  "warm": [
+   "Warm... like facing the sun.",
+   "A sunny turn of the orbit."
+  ],
+  "rain": [
+   "Rain... nature's slow music.",
+   "Drip, drop... so calming."
+  ],
+  "snow": [
+   "Snow... the world goes quiet.",
+   "Soft white days... mmm."
+  ],
+  "moon": [
+   "New moon... a quiet, dark night.",
+   "Full moon... so round, like me.",
+   "The moon is slowly filling up...",
+   "The moon is softly fading..."
+  ],
+  "station": [
+   "At {time} a little light drifts by...",
+   "The station passes at {time}..."
+  ]
+ },
+ "es": {
+  "name": "Planeta",
+  "fed": [
+   "Mmm... calentito hasta el núcleo.",
+   "Qué rico. Orbitaré contento.",
+   "Bocados lentos. Muy bueno.",
+   "Mis anillos ya pesan más.",
+   "Gracias, {name}...",
+   "Como una primavera por dentro."
+  ],
+  "petted": [
+   "Mmm... hasta mis anillos sonríen.",
+   "Qué suave... flotaría horas.",
+   "Así mi órbita va tranquila.",
+   "Eres una luna amable, {name}.",
+   "Como una tarde de verano.",
+   "Quédate un momento... qué bien."
+  ],
+  "hungry": [
+   "Algo de comer, cuando puedas...",
+   "Mi núcleo ruge bajito...",
+   "Sería temporada de merienda.",
+   "Sin prisa... pero comería algo."
+  ],
+  "lonely": [
+   "¿Flotas conmigo un rato?",
+   "Un abracito, cuando te venga.",
+   "En mi órbita hay un rincón.",
+   "Pensaba en ti, despacito."
+  ],
+  "chatter": [
+   "Vueltas y vueltas... me gusta.",
+   "Escuchando algo lento...",
+   "Hoy las estrellas tararean.",
+   "Inspira... y suelta.",
+   "Cada estación tiene su canción.",
+   "Conté mis anillos. Todos.",
+   "Aquí no hay prisa, {name}.",
+   "Hoy suena como un acorde suave."
+  ],
+  "cold": [
+   "Fresquito... tiempo de manta.",
+   "Aire frío. Abrígate despacio..."
+  ],
+  "warm": [
+   "Calorcito... como mirar al sol.",
+   "Una vuelta muy soleada."
+  ],
+  "rain": [
+   "Lluvia... música lenta.",
+   "Gota a gota... qué calma."
+  ],
+  "snow": [
+   "Nieve... el mundo se calla.",
+   "Días blancos y suaves... mmm."
+  ],
+  "moon": [
+   "Luna nueva... noche callada.",
+   "Luna llena... redonda como yo.",
+   "La luna se va llenando...",
+   "La luna se apaga suavecito..."
+  ],
+  "station": [
+   "A las {time} pasa una lucecita...",
+   "La estación pasa a las {time}..."
+  ]
+ }
+}

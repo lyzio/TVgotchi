@@ -8,6 +8,7 @@
 #include "config.h"
 #include "draw.h"
 #include "feeds.h"
+#include "figures.h"
 #include "sprites_data.h"
 
 // Both versions of the Waveshare 2.7" screen are built in; which one is used is saved on the device.
@@ -36,7 +37,8 @@ void drawBegin(bool switchVersion) {
 
 void drawForget() { last = ""; }
 
-static void picture(const Image &image) {
+// Unpacks a picture (PackBits) and draws it, row by row. byteAt gives the n:th byte of the packed picture.
+template <typename F> static void unpackPicture(size_t size, F byteAt) {
   int x = 0;
   uint8_t row[33];
   int filled = 0, y = 0;
@@ -44,12 +46,26 @@ static void picture(const Image &image) {
     row[filled++] = b;
     if (filled == 33) { g->drawBitmap(x, y++, row, 264, 1, GxEPD_BLACK); filled = 0; }
   };
-  for (size_t i = 0; i < image.size;) {
-    uint8_t n = pgm_read_byte(image.data + i++);
-    if (n < 128) for (int k = 0; k <= n; k++) put(pgm_read_byte(image.data + i++));
-    else { uint8_t b = pgm_read_byte(image.data + i++); for (int k = 0; k < 257 - n; k++) put(b); }
+  for (size_t i = 0; i < size;) {
+    uint8_t n = byteAt(i++);
+    if (n < 128) for (int k = 0; k <= n; k++) put(byteAt(i++));
+    else { uint8_t b = byteAt(i++); for (int k = 0; k < 257 - n; k++) put(b); }
   }
 }
+
+static uint8_t installedPicture[tv::PACKAGE_MAX_IMAGE];
+
+// Picture number `index` (the order in package.h) of a character: from its package, or else the space dog's.
+static void picture(const std::string &character, int index) {
+  size_t size;
+  if (character != "dog" && figureImage(character.c_str(), index, installedPicture, size))
+    unpackPicture(size, [&](size_t i) { return installedPicture[i]; });
+  else
+    unpackPicture(DOG[index].size, [&](size_t i) { return pgm_read_byte(DOG[index].data + i); });
+}
+
+// The character that is shown: the chosen one if it is installed and undamaged, otherwise always the space dog.
+static std::string shown(const tv::State &s) { return figureUsable(s.character) ? s.character : "dog"; }
 
 static void use(int size, bool white = false) {
   const uint8_t *f = size >= 24 ? u8g2_font_helvB24_tf : size >= 18 ? u8g2_font_helvB18_tf
@@ -138,21 +154,19 @@ static void hint(const char *s, int top = 162) {
   text(264 - width(s) - 4, top, s);
 }
 
-static int characterNumber(const std::string &c) { return c == "astronaut" ? 1 : c == "planet" ? 2 : c == "dog" ? 3 : 0; }
-
 void drawGame(const tv::Screen &v, const tv::State &s) {
   bool es = s.language == "es";
-  int who = characterNumber(s.character);
-  String sig = String(v.view == tv::V_MENU ? "menu" : "") + (int)v.view + "|" + who + (int)v.stage + (int)v.mood + "|" + v.say.c_str() + "|" +
+  std::string who = shown(s);
+  String sig = String(v.view == tv::V_MENU ? "menu" : "") + (int)v.view + "|" + who.c_str() + (int)v.stage + (int)v.mood + "|" + v.say.c_str() + "|" +
                v.index + "|" + s.language.c_str() + "|" + s.name.c_str();
   for (const std::string &l : v.lines) sig += String("|") + l.c_str();
   show(sig, [&]() {
     if (v.view == tv::V_WELCOME) {
-      picture(WELCOME[who * 2 + es]);
+      picture(who, tv::PI_WELCOME);
       block(14, 236, 60, 104, v.say, 24, true);
       hint(es ? "pulsa un botón" : "press a button");
     } else if (v.view == tv::V_BIRTHDAY) {
-      picture(BIRTHDAY[who]);
+      picture(who, tv::PI_BIRTHDAY);
       std::string hi = es ? "¡Feliz cumpleaños" : "Happy birthday";
       if (s.name.empty()) centred(3, hi + "!", 18);
       else { centred(3, hi + ",", 18); centred(25, s.name + "!", 18); }
@@ -175,7 +189,7 @@ void drawGame(const tv::Screen &v, const tv::State &s) {
       centred(160, std::to_string(v.index + 1) + "/" + std::to_string((v.lines.size() + 2) / 3), 10);
     } else {
       bool talking = !v.say.empty() && v.stage != tv::EGG;
-      picture(PET[((who * 4 + v.stage) * 4 + v.mood) * 2 + talking]);
+      picture(who, tv::petImage(v.stage, v.mood, talking));
       if (talking) block(142, 104, 76, 108, v.say, 12, false);
     }
   }, v.view == tv::V_MENU, v.mood == tv::HAPPY);
@@ -184,12 +198,12 @@ void drawGame(const tv::Screen &v, const tv::State &s) {
 // A short hop after food or a cuddle. Only V2 screens can do this without blinking.
 void drawMove(const tv::Screen &v, const tv::State &s, bool (*interrupted)()) {
   if (!v2 || v.view != tv::V_PET || v.mood != tv::HAPPY || v.say.empty() || v.stage == tv::EGG) return;
-  int who = characterNumber(s.character);
+  std::string who = shown(s);
   for (int i = 1; i <= 6 && !interrupted(); i++) {
     int step = i % 3;                   // 1, 2, 0 and once more
-    const Image &img = step ? MOVE[(who * 4 + v.stage) * 2 + step - 1] : PET[((who * 4 + v.stage) * 4 + v.mood) * 2 + 1];
+    int img = step ? tv::moveImage(v.stage, step) : tv::petImage(v.stage, v.mood, true);
     render(epd2, [&]() {
-      picture(img);
+      picture(who, img);
       block(142, 104, 76, 108, v.say, 12, false);
     }, true, true);
   }
@@ -234,9 +248,9 @@ void drawOff(const String &language) {
 void drawParcel(const tv::State &s) {
   bool es = s.language == "es";
   std::string say = s.startupMessage.empty() ? tv::fill(es ? "¡Hola {name}!" : "Hello {name}!", s.name) : s.startupMessage;
-  int who = characterNumber(s.character);
+  std::string who = shown(s);
   show("parcel", [&]() {
-    picture(WELCOME[who * 2 + es]);
+    picture(who, tv::PI_WELCOME);
     block(14, 236, 60, 104, say, 24, true);
     hint(es ? "Pulsa el botón 3" : "Press key 3", 147);
     hint(es ? "para despertarme" : "to wake me");

@@ -8,6 +8,7 @@
 #include <sys/time.h>
 #include "config.h"
 #include "feeds.h"
+#include "figures.h"
 #include "net.h"
 #include "sprites_data.h"
 
@@ -17,6 +18,9 @@ static void (*fetchNow)();
 static bool changed = false, routed = false;
 static WebRequest request = WEB_NOTHING;
 static String found, foundUrl, foundSum, updateState;   // "", latest, available, offline or failed
+static std::vector<FigureOffer> offers;                 // characters found on GitHub
+static String figureState;                              // "", found, offline, installed, or what went wrong
+static bool figureUpload = false;
 static int failures = 0;
 static unsigned long failedAt = 0;
 static bool uploadAllowed = false;
@@ -174,9 +178,11 @@ static void page() {
   String b;
   b.reserve(16000);
   if (server.hasArg("saved")) b += "<p class=ok>✓ " + L("Saved", "Guardado") + "</p>";
-  b += "<form method=post action=/save id=f data-current=\"" + String(s.nextCharacter.empty() ? s.character.c_str() : s.nextCharacter.c_str()) +
-       "\" data-reborn=\"" + L("Your friend says goodbye for a week, then the new one hatches. Continue?",
-                               "Tu compañía se despide durante una semana y luego nace la nueva. ¿Continuar?") + "\"><div class=cols>";
+  std::string shownNow = figureUsable(s.character) ? s.character : "dog";   // the space dog when the file is missing or damaged
+  bool egg = tv::stageOf(s.age) == tv::EGG;
+  b += "<form method=post action=/save id=f data-current=\"" + String(shownNow.c_str()) + "\"" + (egg ? " data-egg=1" : "") +
+       " data-reborn=\"" + L("Your friend is gone at once and a new egg comes. Continue?",
+                             "Tu compañía se va enseguida y llega un huevo nuevo. ¿Continuar?") + "\"><div class=cols>";
   b += card(title("name", L("Your name", "Tu nombre")) + "<input type=text id=name name=name maxlength=20 value=\"" + esc(s.name) + "\">" +
             hint(L("So your friend knows who you are", "Para que sepa quién eres")));
   b += card(title("birthday", "🎂 " + L("My birthday", "Mi cumpleaños")) + "<input type=date id=birthday name=birthday value=\"" +
@@ -185,20 +191,60 @@ static void page() {
             "<textarea id=startup_message name=startup_message maxlength=120 rows=3>" + esc(s.startupMessage) + "</textarea>" +
             hint(L("Shown in the parcel and the first time. Empty: \"Hello [name]!\"",
                    "Se muestra en el paquete y la primera vez. Vacío: «¡Hola [nombre]!»")));
-  static const char *const WHO[4] = {"star", "astronaut", "planet", "dog"};
-  const String names[4] = {L("Star", "Estrella"), L("Astronaut", "Astronauta"), L("Planet", "Planeta"), L("Space dog", "Perro espacial")};
-  const std::string &wanted = s.nextCharacter.empty() ? s.character : s.nextCharacter;
-  String picks;
-  for (int i = 0; i < 4; i++)
-    picks += String("<label class=pick><input type=radio name=character value=") + WHO[i] + (wanted == WHO[i] ? " checked" : "") +
-             "><span><img src='/preview?n=" + i + "' alt=''>" + names[i] + "</span></label>";
+  String picks = String("<label class=pick><input type=radio name=character value=dog") + (shownNow == "dog" ? " checked" : "") +
+                 "><span><img src='/preview?n=0' alt=''>" + L("Space dog", "Perro espacial") + "</span></label>";
+  std::string installedId = figureId();
+  if (!installedId.empty())
+    picks += String("<label class=pick><input type=radio name=character value=") + installedId.c_str() +
+             (shownNow == installedId ? " checked" : "") + "><span><img src='/preview?n=1' alt=''>" +
+             esc(figureName(es() ? "es" : "en")) + "</span></label>";
   String who = "<label class=title>" + L("Choose your companion", "Elige tu compañía") + "</label><div class=grid>" + picks + "</div>";
-  who += hint(L("When it has lived a year, or when you choose another, it says goodbye for a week. Then a new egg comes.",
-                "Cuando cumple un año, o si eliges otra, se despide durante una semana. Después llega un huevo nuevo."));
+  who += hint(L("When it has lived a year, it says goodbye for a week. Then a new egg comes. If you choose another companion, "
+                "the old one is gone at once and a new egg comes.",
+                "Cuando cumple un año, se despide durante una semana. Después llega un huevo nuevo. Si eliges otra compañía, "
+                "la anterior se va enseguida y llega un huevo nuevo."));
+  if (shownNow != s.character)
+    who += "<p class=bad>" + L("The file of your companion is missing or damaged, so the space dog is shown. Install the companion again.",
+                               "Falta el archivo de tu compañía o está dañado, así que se muestra el perro espacial. Instala la compañía de nuevo.") +
+           (figureProblem().empty() ? String("") : String(" (") + figureProblem().c_str() + ")") + "</p>";
   if (s.farewell > 0) who += "<p class=ok>" + String(tv::farewellLine(s).c_str()) + "</p>";
   b += card(who);
-  b += card(title("language", L("Language", "Idioma")) + "<select id=language name=language>" +
+  String more = "<label class=title>" + L("More companions", "Más compañías") + "</label>";
+  if (figureState == "installed") more += "<p class=ok>✓ " + L("Installed. A new egg has come.", "Instalada. Ha llegado un huevo nuevo.") + "</p>";
+  else if (figureState == "offline") more += "<p class=bad>" + L("Could not reach GitHub. Check the internet.", "No se pudo conectar con GitHub. Revisa internet.") + "</p>";
+  else if (figureState == "none") more += "<p class=hint>" + L("No companions were found.", "No se encontró ninguna compañía.") + "</p>";
+  else if (figureState.startsWith("failed:")) more += "<p class=bad>" + L("Could not install it", "No se pudo instalar") + ": " + esc(figureState.substring(7).c_str()) + "</p>";
+  String ask = L("If this is another companion than yours, yours is gone at once and a new egg comes. Continue?",
+                 "Si es otra compañía distinta de la tuya, la tuya se va enseguida y llega un huevo nuevo. ¿Continuar?");
+  String askAttr = egg ? String("") : " data-ask=\"" + ask + "\"";      // no question while it is an egg
+  for (const FigureOffer &o : offers) {
+    String name = o.id;
+    name.setCharAt(0, toupper(name[0]));
+    more += "<form class=list method=post action=/figures/install" + askAttr + "><span>" + (o.previewUrl.length() ? "<img src=\"" + o.previewUrl + "\" alt='' width=64 style='vertical-align:middle;margin-right:8px;background:#fff;border-radius:6px'> " : String("")) +
+            "<b>" + esc(name.c_str()) + "</b> " + String(o.size / 1024) + " kB</span><input type=hidden name=id value=\"" + o.id +
+            "\"><button class=small>" + L("Install", "Instalar") + "</button></form>";
+  }
+  more += buttonForm("/figures/check", L("Look for companions on GitHub", "Buscar compañías en GitHub"));
+  more += String("<form class=stack method=post action=/figures/upload enctype=multipart/form-data") + askAttr +
+          "><input type=file name=file accept=.tvg required><button class=small>" +
+          L("Install from a file", "Instalar desde un archivo") + "</button></form>" +
+          hint(L("The file ends with .tvg. Only one companion besides the space dog is kept: a new one replaces the old.",
+                 "El archivo termina en .tvg. Solo se guarda una compañía además del perro espacial: la nueva sustituye a la anterior."));
+  b += card(more);
+  static const char *const CODES[] = {"en", "es", "sv", "de", "fr", "it", "pt", "nl", "da", "no", "fi"};
+  static const char *const LANGUAGE_NAMES[] = {"English", "Español", "Svenska", "Deutsch", "Français", "Italiano", "Português",
+                                               "Nederlands", "Dansk", "Norsk", "Suomi"};
+  auto offered = [&](int i) { return shownNow == "dog" ? i < 3 : figureHasLanguage(CODES[i]); };
+  int selected = 0;                                  // the chosen language if the companion knows it, otherwise English
+  for (int i = 0; i < 11; i++) if (offered(i) && s.figureLanguage == CODES[i]) selected = i;
+  String figureLanguages;
+  for (int i = 0; i < 11; i++) if (offered(i)) figureLanguages += option(CODES[i], LANGUAGE_NAMES[i], i == selected);
+  b += card(title("language", L("Menu language", "Idioma de los menús")) + "<select id=language name=language>" +
             option("en", "English", !es()) + option("es", "Español", es()) + "</select>");
+  b += card(title("figure_language", L("Language of your companion", "Idioma de tu compañía")) +
+            "<select id=figure_language name=figure_language>" + figureLanguages + "</select>" +
+            hint(L("Only languages your companion knows. The menus can be in another language.",
+                   "Solo idiomas que tu compañía conoce. Los menús pueden estar en otro idioma.")));
   String zones;
   for (int i = 0; i < ZONE_COUNT; i++) zones += option(ZONES[i].name, ZONES[i].name, s.timezone == ZONES[i].name);
   b += card(title("timezone", "🕒 " + L("Time zone", "Zona horaria")) + "<select id=timezone name=timezone>" + zones + "</select>");
@@ -282,7 +328,7 @@ static void page() {
                          "¿Borrar todo: compañía, ajustes, fechas, código y wifi?"), "danger"));
   b += "</div>";
   b += F("<script>const f=document.getElementById('f');f.onsubmit=()=>f.elements.character.value===f.dataset.current"
-         "||confirm(f.dataset.reborn);document.querySelectorAll('[data-ask]').forEach(x=>x.onsubmit=()=>confirm(x.dataset.ask));"
+         "||f.dataset.egg||confirm(f.dataset.reborn);document.querySelectorAll('[data-ask]').forEach(x=>x.onsubmit=()=>confirm(x.dataset.ask));"
          "fetch('/clock',{method:'POST',body:new URLSearchParams({now:Math.floor(Date.now()/1000)})})</script>");
   sendPage(b, true);
 }
@@ -329,7 +375,13 @@ static void save() {
   tv::Cache &c = game->c;
   double t = now();
   game->tick(t);                                     // settle time under the old settings
-  game->setCharacter(arg("character", 20), t);
+  std::string shownNow = figureUsable(s.character) ? s.character : "dog";   // a missing file shows the space dog but changes nothing
+  std::string chosen = arg("character", 24);
+  if (chosen != shownNow && (chosen == "dog" || figureUsable(chosen))) game->setCharacter(chosen, t);
+  std::string figureLanguage = arg("figure_language", 3);
+  bool known = figureUsable(s.character) ? figureHasLanguage(figureLanguage.c_str())
+                                         : figureLanguage == "en" || figureLanguage == "es" || figureLanguage == "sv";
+  if (known) s.figureLanguage = figureLanguage;
   s.language = arg("language", 2) == "es" ? "es" : "en";
   s.name = arg("name", 20);
   s.startupMessage = arg("startup_message", 120);
@@ -360,10 +412,11 @@ static void save() {
 }
 
 static void preview() {
-  int n = server.arg("n").toInt();
-  if (n < 0 || n > 3) n = 0;
-  server.sendHeader("Cache-Control", "max-age=86400");
-  server.send_P(200, "image/bmp", (const char *)PREVIEW[n].data, PREVIEW[n].size);
+  server.sendHeader("Cache-Control", "max-age=300");
+  static uint8_t file[tv::PACKAGE_MAX_PREVIEW];
+  size_t size;
+  if (server.arg("n").toInt() == 1 && figurePreview(file, size)) server.send_P(200, "image/bmp", (const char *)file, size);
+  else server.send_P(200, "image/bmp", (const char *)DOG_PREVIEW, sizeof DOG_PREVIEW);
 }
 
 static void done(const String &text) {
@@ -380,6 +433,36 @@ static void uploading() {
     Update.abort();
     uploadAllowed = false;
   }
+}
+
+static void figureUploading() {
+  HTTPUpload &u = server.upload();
+  if (u.status == UPLOAD_FILE_START) {
+    figureUpload = sameOrigin() && loggedIn() && figureInstallBegin(0);
+  } else if (u.status == UPLOAD_FILE_WRITE && figureUpload) {
+    if (!figureInstallWrite(u.buf, u.currentSize)) { figureInstallAbort(); figureUpload = false; }
+  } else if (u.status == UPLOAD_FILE_ABORTED && figureUpload) {
+    figureInstallAbort();
+    figureUpload = false;
+  }
+}
+
+// A new character: it replaces the old one, and a new egg of it comes (the same one again is only an update).
+static void figureInstalled(const std::string &id) {
+  game->installed(id, now());
+  changed = true;
+  figureState = "installed";
+  offers.clear();
+}
+
+static void figureUploaded() {
+  if (!allowed()) return;
+  std::string id, why = "no file was received";
+  if (figureUpload) why = figureInstallEnd(id);
+  figureUpload = false;
+  if (why.empty()) figureInstalled(id);
+  else figureState = String("failed:") + why.c_str();
+  back();
 }
 
 static void uploaded() {
@@ -465,6 +548,24 @@ static void routes() {
     request = WEB_INSTALL;
   });
   server.on("/update/upload", HTTP_POST, uploaded, uploading);
+  server.on("/figures/upload", HTTP_POST, figureUploaded, figureUploading);
+  server.on("/figures/check", HTTP_POST, [] {
+    if (!allowed()) return;
+    figureState = availableFigures(offers) ? (offers.empty() ? "none" : "found") : "offline";
+    back();
+  });
+  server.on("/figures/install", HTTP_POST, [] {
+    if (!allowed()) return;
+    String id = server.arg("id");
+    for (const FigureOffer &o : offers) {
+      if (o.id != id) continue;
+      std::string installed, why = installFigure(o.url, o.sha256, installed);
+      if (why.empty()) figureInstalled(installed);
+      else figureState = String("failed:") + why.c_str();
+      break;
+    }
+    back();
+  });
   server.on("/clock", HTTP_POST, [] {              // used when there is no internet time
     if (!allowed()) return;
     double phone = server.arg("now").toDouble();

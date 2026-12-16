@@ -304,9 +304,7 @@ std::string farewellLine(const State &s) {
   std::string egg = days == 1 ? (es ? "Mañana llega un huevo nuevo." : "A new egg comes tomorrow.")
                               : es ? "En " + std::to_string(days) + " días llega un huevo nuevo."
                                    : "A new egg comes in " + std::to_string(days) + " days.";
-  if (s.nextCharacter.empty())
-    return (es ? "Ya soy mayor... se acerca mi final. " : "I'm old now... my time is near. ") + egg;
-  return (es ? "Pronto tengo que irme. " : "I have to leave soon. ") + egg;
+  return (es ? "Ya soy mayor... se acerca mi final. " : "I'm old now... my time is near. ") + egg;
 }
 
 std::vector<std::string> messages(const State &s, const Cache &c, double now) {

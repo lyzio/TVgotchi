@@ -21,6 +21,14 @@ jobs:
       - name: Test the rules
         working-directory: firmware
         run: g++ -std=c++11 -Wall -Ilib/core lib/core/*.cpp test/test_core.cpp -o /tmp/t && /tmp/t
+      - name: Make the characters, and check them with the code the ESP32 uses
+        working-directory: firmware
+        run: |
+          sudo apt-get install -y fonts-dejavu-core
+          pip install pillow
+          python3 tools/make_figures.py dist/figures
+          g++ -std=c++11 -Wall -Ilib/core lib/core/package.cpp test/check_package.cpp -o /tmp/check
+          /tmp/check dist/figures/*.tvg
       - run: pip install platformio
       - name: Compile for the ESP32
         working-directory: firmware
@@ -31,7 +39,7 @@ jobs:
         run: |
           pip install esptool==4.8.1
           out=.pio/build/esp32
-          mkdir dist
+          mkdir -p dist
           esptool.py --chip esp32 merge_bin -o dist/tvgotchi-full.bin --flash_mode dio --flash_size 4MB \
             0x1000 $out/bootloader.bin 0x8000 $out/partitions.bin \
             0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
@@ -40,7 +48,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: tvgotchi-firmware
-          path: firmware/dist/*.bin
+          path: |
+            firmware/dist/*.bin
+            firmware/dist/figures/*
       # A release is published once per version number (firmware/VERSION)
       - name: Release
         if: github.ref == 'refs/heads/main'
@@ -51,7 +61,7 @@ jobs:
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             echo "v$VERSION is already released"
           else
-            gh release create "v$VERSION" firmware/dist/*.bin --target "$GITHUB_SHA" \
+            gh release create "v$VERSION" firmware/dist/*.bin firmware/dist/figures/* --target "$GITHUB_SHA" \
               --title "TVgotchi $VERSION (ESP32)" --prerelease \
-              --notes "For the ESP32. Not yet tested on hardware. First install: write tvgotchi-full.bin at address 0 over USB."
+              --notes "For the ESP32. Not yet tested on hardware. First install: write tvgotchi-full.bin at address 0 over USB. The .tvg files are the characters that can be installed from the settings page."
           fi
