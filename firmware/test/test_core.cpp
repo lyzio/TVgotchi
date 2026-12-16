@@ -3,6 +3,8 @@
 #include "store.h"
 #include "phrases.h"
 #include "events.h"
+#include "package.h"
+#include <vector>
 #include "feeds.h"
 #include <cstring>
 #include <set>
@@ -17,6 +19,41 @@ static int failed = 0, total = 0;
 #define CHECK(x) do { total++; if (!(x)) { failed++; printf("FAIL line %d: %s\n", __LINE__, #x); } } while (0)
 
 static double at(int d, int h = 12, int m = 0) { return localTime(2026, 12, d, h, m, 0); }
+
+// ---- packages: built here in memory, the same way tools/make_figures.py does it ----
+typedef std::vector<uint8_t> Bytes;
+static void put32(Bytes &b, size_t at, uint32_t v) { for (int i = 0; i < 4; i++) b[at + i] = (v >> (8 * i)) & 255; }
+static Bytes makePackage(const char *id, const std::vector<std::string> &codes, const std::string &badLine = "", bool noEnglish = false) {
+  Bytes f(PACKAGE_HEADER, 0);
+  memcpy(&f[0], "TVGP", 4); f[4] = 1; f[5] = (uint8_t)codes.size(); f[6] = 42;
+  memcpy(&f[28], id, strlen(id));
+  Bytes preview(100, 'P');
+  put32(f, 12, (uint32_t)f.size()); put32(f, 16, (uint32_t)preview.size()); f.insert(f.end(), preview.begin(), preview.end());
+  uint32_t imageTable = (uint32_t)f.size(); f.resize(f.size() + 42 * 8);
+  for (int i = 0; i < 42; i++) { put32(f, imageTable + i * 8, (uint32_t)f.size()); put32(f, imageTable + i * 8 + 4, 20 + i);
+    f.insert(f.end(), 20 + i, (uint8_t)(i + 1)); }
+  put32(f, 20, imageTable);
+  uint32_t langTable = (uint32_t)f.size(); f.resize(f.size() + codes.size() * 12);
+  put32(f, 24, langTable);
+  for (size_t l = 0; l < codes.size(); l++) {
+    std::string words = "Name " + codes[l] + std::string(1, 0);
+    for (int i = 0; i < 42; i++) words += (i == 7 && !badLine.empty() ? badLine : "Line " + std::to_string(i) + " " + codes[l]) + std::string(1, 0);
+    memcpy(&f[langTable + l * 12], (noEnglish && codes[l] == "en" ? std::string("xx") : codes[l]).c_str(), 3);
+    put32(f, langTable + l * 12 + 4, (uint32_t)f.size()); put32(f, langTable + l * 12 + 8, (uint32_t)words.size());
+    f.insert(f.end(), words.begin(), words.end());
+  }
+  f.resize(f.size() + 4);
+  put32(f, 8, (uint32_t)f.size());
+  put32(f, f.size() - 4, crc32(0, f.data(), f.size() - 4));
+  return f;
+}
+static bool readBytes(void *context, uint32_t offset, void *buffer, uint32_t size) {
+  const Bytes &b = *(const Bytes *)context;
+  if ((uint64_t)offset + size > b.size()) return false;
+  memcpy(buffer, &b[offset], size);
+  return true;
+}
+static std::string openIt(Bytes &b, bool sum = true) { PackageInfo i; return packageOpen(readBytes, &b, (uint32_t)b.size(), sum, i); }
 
 static Game fresh(double now) { Game g; g.start(now); return g; }
 
@@ -208,6 +245,35 @@ int main() {
       for (int i = 0; i < VOICE_LINES; i++) swedishDog = swedishDog || g.s.say == all[i];
       CHECK(swedishDog); }
     voiceLookup = nullptr; }
+
+  { CHECK(crc32(0, (const uint8_t *)"123456789", 9) == 0xCBF43926u);          // the well known check value
+    Bytes f = makePackage("star", {"en", "es"}); PackageInfo info;
+    CHECK(packageOpen(readBytes, &f, (uint32_t)f.size(), true, info) == ""); CHECK(info.id == "star"); CHECK(info.languages == 2);
+    CHECK(packageCheckTexts(readBytes, &f, info) == ""); CHECK(packageHasLanguage(info, "es")); CHECK(!packageHasLanguage(info, "sv"));
+    Voice v; char buffer[PACKAGE_MAX_TEXT]; std::string name;
+    CHECK(packageVoice(readBytes, &f, info, "es", buffer, v, name) == ""); CHECK(name == "Name es");
+    CHECK(std::string(v.fed[0]) == "Line 0 es"); CHECK(std::string(v.station[1]) == "Line 41 es"); CHECK(std::string(v.cold[1]) == "Line 29 es");
+    CHECK(packageVoice(readBytes, &f, info, "sv", buffer, v, name) != "");
+    CHECK(info.imageSize[PI_BIRTHDAY] == 20 + 32); CHECK(info.imageSize[moveImage(3, 2)] == 20 + 41); CHECK(petImage(3, 3, true) == 31); }
+  { Bytes f = makePackage("star", {"en"}); f[200] ^= 1; CHECK(openIt(f) == "the file is damaged"); CHECK(openIt(f, false) == ""); }   // one bit
+  { Bytes f = makePackage("star", {"en"}); f[0] = 'X'; CHECK(openIt(f) == "this is not a companion file"); }
+  { Bytes f = makePackage("star", {"en"}); f[4] = 2; CHECK(openIt(f) == "made for another version of TVgotchi"); }
+  { Bytes f = makePackage("star", {"en"}); f.pop_back(); CHECK(openIt(f) == "the file has the wrong size"); }
+  { Bytes f = makePackage("star", {"en"}); f.resize(30); CHECK(openIt(f) == "the file is too short"); }
+  { Bytes f = makePackage("Star", {"en"}); CHECK(openIt(f) == "the name of the character is not plain"); }
+  { Bytes f = makePackage("../x", {"en"}); CHECK(openIt(f) == "the name of the character is not plain"); }
+  { Bytes f = makePackage("star", {"es"}, "", false); CHECK(openIt(f) == "English is missing"); }
+  { Bytes f = makePackage("star", {"en", "es"}, "", true); CHECK(openIt(f) == "English is missing"); }
+  { Bytes f = makePackage("star", {"en", "en"}); CHECK(openIt(f) == "a language is there twice"); }
+  { Bytes f = makePackage("star", {"en"}, std::string(49, 'a')); PackageInfo info;
+    CHECK(packageOpen(readBytes, &f, (uint32_t)f.size(), true, info) == ""); CHECK(packageCheckTexts(readBytes, &f, info) == "a line is too long"); }
+  { Bytes f = makePackage("star", {"en"}, std::string(48, 'a')); PackageInfo info;
+    CHECK(packageOpen(readBytes, &f, (uint32_t)f.size(), true, info) == ""); CHECK(packageCheckTexts(readBytes, &f, info) == ""); }
+  for (int n = 48; n <= 49; n++) {                       // the length is counted in letters, not bytes
+    std::string line; for (int i = 0; i < n; i++) line += "\xc3\xb1";
+    Bytes f = makePackage("star", {"en"}, line); PackageInfo info;
+    CHECK(packageOpen(readBytes, &f, (uint32_t)f.size(), true, info) == "");
+    CHECK(packageCheckTexts(readBytes, &f, info) == (n == 48 ? "" : "a line is too long")); }
 
   { Cache c; c.weather = {{at(1), -2.5f, 7}}; c.weatherAt = at(1); c.events = {{"2026-12-02", "09:00", "A\tb"}};
     c.passes = {{at(1), at(1) + 60}}; c.placeName = "Lund"; c.weatherStatus = "ok"; c.lat = 55.7;
