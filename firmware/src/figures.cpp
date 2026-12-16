@@ -1,5 +1,6 @@
 #include "figures.h"
 #include <LittleFS.h>
+#include <vector>
 
 static const char *const INSTALLED = "/figure.tvg", *const NEW_FILE = "/new.tvg";
 
