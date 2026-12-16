@@ -92,6 +92,8 @@ def main():
         data = build(figure_id, images, preview, texts)
         with open(os.path.join(out_dir, figure_id + '.tvg'), 'wb') as f:
             f.write(data)
+        with open(os.path.join(out_dir, figure_id + '.bmp'), 'wb') as f:      # shown on the settings page before it is installed
+            f.write(preview)
         print(f'{figure_id}.tvg: {len(data)} bytes, languages {", ".join(texts)}')
         made += 1
     assert made, 'no characters found in ' + source

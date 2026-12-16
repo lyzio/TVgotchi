@@ -33,3 +33,9 @@ void loadCache(tv::Cache &c);
 // The newest version on GitHub that is newer than this one. "" if there is none, "?" if GitHub did not answer.
 String newestVersion(String &url, String &sha256);
 bool installUpdate(const String &url, const String &sha256);
+
+// Character packages (see lib/core/package.h) in the newest release that has any.
+struct FigureOffer { String id, url, sha256, previewUrl; int size; };
+bool availableFigures(std::vector<FigureOffer> &out);          // false if GitHub did not answer
+// Downloads one and installs it. "" if it worked, otherwise why not, in English. id: the character that came.
+std::string installFigure(const String &url, const String &sha256, std::string &id);
