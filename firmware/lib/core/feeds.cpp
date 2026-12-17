@@ -21,6 +21,18 @@ std::string localFormat(double t, const char *format) {
   return buf;
 }
 
+Activity workoutActivity(double startedAt, int totalMinutes) {
+  char id[32];
+  snprintf(id, sizeof id, "%lld", (long long)startedAt);
+  return {id, localFormat(startedAt, "%Y-%m-%dT%H:%M:%S"), totalMinutes * 60.0};
+}
+
+std::string minutesUrl(const std::string &address, double now) {
+  std::string base = address;
+  while (!base.empty() && base.back() == '/') base.pop_back();
+  return base + "/api/v1/minutes?from=" + localFormat(now - 14 * DAY_S, "%Y-%m-%d") + "&to=" + localFormat(now + DAY_S, "%Y-%m-%d");
+}
+
 int daysFromCivil(int y, int m, int d) {
   y -= m <= 2;
   int era = (y >= 0 ? y : y - 399) / 400;
