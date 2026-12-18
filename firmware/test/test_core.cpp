@@ -157,6 +157,32 @@ int main() {
     State b; unpack(pack(a), b);
     CHECK(pack(a) == pack(b)); CHECK(b.name == a.name); CHECK(b.figureLanguage == "sv"); CHECK(b.dates[0].text == "Jul\nafton"); }
 
+  // ---- training from OpenStrength ----
+  { State a; a.trainSource = "openstrength"; a.openStrengthUrl = "https://os.example.se"; a.openStrengthKey = "os_abc";
+    State b; unpack(pack(a), b);
+    CHECK(b.trainSource == "openstrength"); CHECK(b.openStrengthUrl == a.openStrengthUrl); CHECK(b.openStrengthKey == "os_abc");
+    State old; unpack("name\tOld save\n", old);                    // a save from before: still Intervals.icu, nothing else set
+    CHECK(old.trainSource == "intervals"); CHECK(old.openStrengthUrl.empty()); CHECK(old.openStrengthKey.empty()); }
+
+  { double started = at(6, 8, 0); Activity a = workoutActivity(started, 40);
+    CHECK(a.start == "2026-12-06T08:00:00"); CHECK(a.seconds == 2400); CHECK(a.id == std::to_string((long long)started));
+    CHECK(workoutActivity(started + 1, 40).id != a.id); }
+
+  { const std::string want = "https://os.example.se/api/v1/minutes?from=2026-12-03&to=2026-12-18";   // 14 days back and tomorrow
+    CHECK(minutesUrl("https://os.example.se", at(17)) == want); CHECK(minutesUrl("https://os.example.se/", at(17)) == want);
+    CHECK(minutesUrl("https://os.example.se//", at(17)) == want);
+    CHECK(minutesUrl("http://192.168.1.5:3000", at(17)) == "http://192.168.1.5:3000/api/v1/minutes?from=2026-12-03&to=2026-12-18"); }
+
+  { Game g = fresh(t0); double n = at(6, 12, 5);                  // 40 minutes from OpenStrength = one meal, counted once
+    CHECK(g.screen(n).hungry);
+    std::vector<Activity> w = {workoutActivity(at(6, 8, 0), 40)};
+    g.addTraining(w, n); CHECK(std::fabs(g.s.stock - MEAL) < 1);
+    g.addTraining(w, n); CHECK(std::fabs(g.s.stock - MEAL) < 1);
+    g.addTraining({workoutActivity(at(6, 9, 0), 20)}, n); CHECK(std::fabs(g.s.stock - 1.5 * MEAL) < 1); }
+
+  { Game g = fresh(at(5)); g.addTraining({workoutActivity(at(2, 8, 0), 60)}, at(5));   // before it was switched on: not counted
+    CHECK(g.s.stock == MEAL); }
+
   { Game g = fresh(t0); g.seed(12345); std::set<std::string> heard; std::string previous; bool repeated = false;
     for (int i = 0; i < 60; i++) { g.press(FEED, t0 + HOUR_S + i); repeated = repeated || g.s.say == previous;
       previous = g.s.say; heard.insert(previous); }

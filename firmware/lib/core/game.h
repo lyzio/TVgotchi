@@ -36,6 +36,7 @@ struct Activity{ std::string id, start; double seconds; };       // start = "YYY
 struct State {
   std::string name, character = "dog", language = "en", figureLanguage = "en", birthday, startupMessage, timezone = "Europe/Stockholm";
   std::string say, sleepFrom = "22:00", sleepTo = "08:00", place, icsUrl, intervalsKey;
+  std::string trainSource = "intervals", openStrengthUrl, openStrengthKey;   // where training comes from: "intervals" or "openstrength"
   double age = 0, stock = MEAL, sincePet = 0, lastTick = 0, sayUntil = 0, vacationUntil = 0, peekUntil = 0;
   double newsUntil = 0, trainSince = 0;
   double farewell = 0;                        // seconds left of saying goodbye when old, 0 = not saying goodbye

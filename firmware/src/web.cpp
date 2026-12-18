@@ -273,14 +273,28 @@ static void page() {
             status(c.calendarStatus, String(c.events.size()) + " " + L("events in the coming week", "eventos en la próxima semana"),
                    L("Could not read the calendar link", "No se pudo leer el calendario")) +
             hint(L("Paste the secret or public .ics address of your calendar", "Pega la dirección .ics de tu calendario")));
+  bool fromOpenStrength = s.trainSource == "openstrength";
+  b += card(title("train_source", "🏃 " + L("Training from", "Entrenamiento desde")) + "<select id=train_source name=train_source>" +
+            option("intervals", "Intervals.icu", !fromOpenStrength) + option("openstrength", "OpenStrength", fromOpenStrength) + "</select>" +
+            hint(L("Only one is used. 40 minutes of training = one meal.", "Solo se usa uno. 40 minutos de entreno = una comida.")));
   String key = title("intervals_key", "🏃 " + L("Training (Intervals.icu, optional)", "Entrenamiento (Intervals.icu, opcional)")) +
                "<input type=password id=intervals_key name=intervals_key autocomplete=off placeholder='" + L("API key", "Clave API") + "'>";
   if (!s.intervalsKey.empty())
     key += hint(L("A key is saved. Leave empty to keep it.", "Hay una clave guardada. Déjalo vacío para mantenerla.")) +
            "<label class=toggle><input type=checkbox name=forget_key value=1>" + L("Remove the key", "Borrar la clave") + "</label>";
-  b += card(key + status(c.trainingStatus, L("Connected", "Conectado"), L("Could not log in", "No se pudo acceder")) +
+  b += card(key + (fromOpenStrength ? String() : status(c.trainingStatus, L("Connected", "Conectado"), L("Could not log in", "No se pudo acceder"))) +
             hint(L("From Settings → Developer Settings on intervals.icu. 40 minutes of training = one meal.",
                    "En Settings → Developer Settings de intervals.icu. 40 minutos de entreno = una comida.")));
+  String osKey = title("os_key", "🏃 OpenStrength") + "<label class=title for=os_url>" + L("Server address", "Dirección del servidor") +
+                 "</label><input type=url id=os_url name=os_url maxlength=200 placeholder='https://' value=\"" + esc(s.openStrengthUrl) + "\">" +
+                 "<input type=password id=os_key name=os_key autocomplete=off placeholder='" + L("API key", "Clave API") + "'>";
+  if (!s.openStrengthKey.empty())
+    osKey += hint(L("A key is saved. Leave empty to keep it.", "Hay una clave guardada. Déjalo vacío para mantenerla.")) +
+             "<label class=toggle><input type=checkbox name=forget_os_key value=1>" + L("Remove the key", "Borrar la clave") + "</label>";
+  String osBad = c.trainingStatus == "mode" ? L("The key must be in the mode \"each\" (profile page in OpenStrength)",
+                                                 "La clave debe estar en el modo \"each\" (página de perfil en OpenStrength)")
+                                             : L("Could not log in", "No se pudo acceder");
+  b += card(osKey + (fromOpenStrength ? status(c.trainingStatus, L("Connected", "Conectado"), osBad) : String()));
   b += "</div><div class=row><button>" + L("Save", "Guardar") + "</button></div></form><div class=cols>";
 
   String dates = "<label class=title>" + L("Dates to remember", "Fechas para recordar") + "</label>";
@@ -405,6 +419,15 @@ static void save() {
     s.intervalsKey.clear(); s.trained.clear(); s.counted.clear(); c.trainingStatus.clear();
   } else if (!key.empty()) {
     s.intervalsKey = key; s.trained.clear(); s.counted.clear(); s.trainSince = t; c.trainingStatus.clear();
+  }
+  std::string source = arg("train_source", 12) == "openstrength" ? "openstrength" : "intervals";
+  std::string osUrl = arg("os_url", 200), osKey = arg("os_key", 100);
+  bool newSource = source != s.trainSource;
+  if (osUrl != s.openStrengthUrl) { s.openStrengthUrl = osUrl; newSource = true; }
+  if (server.arg("forget_os_key") == "1") { s.openStrengthKey.clear(); newSource = true; }
+  else if (!osKey.empty() && osKey != s.openStrengthKey) { s.openStrengthKey = osKey; newSource = true; }
+  if (newSource) {                                   // only training after this counts, as with a new Intervals.icu key
+    s.trainSource = source; s.trained.clear(); s.counted.clear(); s.trainSince = t; c.trainingStatus.clear();
   }
   changed = true;
   fetchNow();                                        // so the page can say at once if something is wrong

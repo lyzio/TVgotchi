@@ -260,6 +260,26 @@ static void training(Fetch &f, double now) {
   f.c.trainingStatus = "ok";
 }
 
+// OpenStrength: needs the key to be in the mode "each", which gives every workout with its start time.
+// status "mode" = the answer came, but in the mode "sum" (only minutes per day), so nothing can be counted.
+static void workouts(Fetch &f, double now) {
+  String auth = "Bearer " + String(f.s.openStrengthKey.c_str());
+  auth.replace("\n", "");
+  JsonDocument doc, filter;
+  filter["mode"] = true;
+  for (const char *k : {"startedAt", "totalMin"}) filter["workouts"][0][k] = true;
+  if (!getJson(tv::minutesUrl(f.s.openStrengthUrl, now).c_str(), doc, filter, auth)) { f.c.trainingStatus = "failed"; return; }
+  if (String(doc["mode"] | "") != "each") { f.c.trainingStatus = "mode"; return; }
+  std::vector<tv::Activity> found;
+  for (JsonObject w : doc["workouts"].as<JsonArray>()) {
+    double started = w["startedAt"] | 0.0;
+    int minutes = w["totalMin"] | 0;
+    if (started > 0 && minutes > 0) found.push_back(tv::workoutActivity(started, minutes));
+  }
+  f.training = found;
+  f.c.trainingStatus = "ok";
+}
+
 void fetchAll(Fetch &f, double now) {
   syncClock(f.s.timezone);
   f.clock = clockKnown();
@@ -270,7 +290,11 @@ void fetchAll(Fetch &f, double now) {
     if ((f.c.lat || f.c.lon) && now - f.c.passesAt > 12 * tv::HOUR_S) spaceStation(f, now);
   }
   if (!f.s.icsUrl.empty()) calendar(f, now);
-  if (!f.s.intervalsKey.empty()) training(f, now);
+  if (f.s.trainSource == "openstrength") {
+    if (!f.s.openStrengthUrl.empty() && !f.s.openStrengthKey.empty()) workouts(f, now);
+  } else if (!f.s.intervalsKey.empty()) {
+    training(f, now);
+  }
 }
 
 void saveCache(const tv::Cache &c) {

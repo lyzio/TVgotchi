@@ -12,6 +12,11 @@ bool parseDay(const std::string &text, int &days);       // "YYYY-MM-DD"
 double utcTime(int y, int mo, int d, int h, int mi, int s);
 double localTime(int y, int mo, int d, int h, int mi, int s);
 
+// OpenStrength (training minutes API). One finished workout is one training activity. The program gives no id, so the id is the
+// start time in seconds. totalMin is strength plus warm-up, whole minutes.
+Activity workoutActivity(double startedAt, int totalMinutes);
+std::string minutesUrl(const std::string &address, double now);   // the last two weeks (and tomorrow, as for Intervals.icu)
+
 int moon(double t, int &lit);                            // 0 new, 1 full, 2 waxing, 3 waning
 bool stationVisible(double t, double satLat, double satLon, double satAltKm, double elevation,
                     double lat, double lon);
