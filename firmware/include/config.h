@@ -17,7 +17,7 @@
 
 // The version of the screen board is chosen on the device: hold key 1 while it starts.
 
-#define TV_VERSION "0.5.0"        // the same as in the file VERSION
+#define TV_VERSION "0.5.1"        // the same as in the file VERSION
 #define REPO "lyzio/TVgotchi"     // where updates are fetched from
 
 #define REFRESH_EVERY_S   1800   // fetch weather, calendar and training
