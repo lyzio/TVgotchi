@@ -204,55 +204,165 @@ def _cups(img,cx,cy,rx,k):
         x=cx+s*rx
         d.rounded_rectangle((x-w-2,cy-u-2,x+w+2,cy+v+2),round(8*k),outline=255,width=2)
 
-def _dog_head(img,cx,cy,s,mood,default,tongue):
-    E=lambda x0,y0,x1,y1:(cx+x0*s,cy+y0*s,cx+x1*s,cy+y1*s)
-    head=ell(img,E(-34,-30,34,32),255,3); shade(img,head,(-7,-7),12)
-    for side in (-1,1):
-        ear=[(cx+side*x*s,cy+y*s) for x,y in [(18,-28),(34,-30),(45,-16),(48,8),(44,22),(34,22),(30,6),(27,-12)]]
-        m,d=M(); d.polygon(ear,fill=255)
-        m=m.filter(ImageFilter.GaussianBlur(2)).point(lambda v:255 if v>127 else 0)
-        layer(img,m,0,0)
-        img.paste(255,(0,0),ImageChops.subtract(m.filter(ImageFilter.MaxFilter(5)),m))
-    ell(img,E(5,-17,27,7),tone(8),0)
-    ell(img,E(-18,4,18,28),255,2)
-    _face(img,cx,round(cy-5*s),round(15*s),None,mood,default)
+# The space dog: brindle coat, dark muzzle, folded ears, white chest, collar with triangles.
+def _smooth(pts,r):
+    m,d=M(); d.polygon(pts,fill=255)
+    return m.filter(ImageFilter.GaussianBlur(r)).point(lambda v:255 if v>127 else 0)
+def _both(cx,cy,half,s=1.0):
+    """A shape that is the same on both sides: give the right half from top to bottom."""
+    return ([(cx+s*x,cy+s*y) for x,y in half]+[(cx-s*x,cy+s*y) for x,y in reversed(half)])
+def _side(cx,cy,pts,k,s=1.0): return [(cx+k*s*x,cy+s*y) for x,y in pts]
+def _brindle(img,cx,mask,seed,n):
+    img.paste(tone(11),(0,0),mask)
+    stripes,d=M(); r=random.Random(seed); b=mask.getbbox()
+    for _ in range(n):
+        x=r.randrange(b[0],b[2]); y=r.randrange(b[1],b[3]); l=r.randrange(4,10); t=1 if x<cx else -1
+        d.line((x,y,x+2*t,y+l*.45,x+5*t,y+l*.7),fill=255,width=r.choice((1,2,2)))
+    img.paste(0,(0,0),ImageChops.multiply(stripes,mask))
+def _muzzle(img,pts,r):
+    m=_smooth(pts,r); layer(img,m,0,0)
+    img.paste(255,(0,0),ImageChops.subtract(m.filter(ImageFilter.MaxFilter(3)),m))
+def _dog_eyes(img,cx,y,dx,rx,ry,mood):
     d=ImageDraw.Draw(img)
-    d.ellipse(E(-7,7,7,15),fill=0); d.point((cx-2*s,cy+9*s),fill=255)
-    d.line((cx,cy+15*s,cx,cy+19*s),fill=0,width=2)
-    if mood=='hungry': d.arc(E(-8,19,8,29),200,340,fill=0,width=2)
-    else:
-        d.arc(E(-9,13,0,22),20,160,fill=0,width=2); d.arc(E(0,13,9,22),20,160,fill=0,width=2)
-        if tongue and mood!='sleep': ell(img,E(-4,21,5,31),tone(10),2)
+    for k in (-1,1):
+        x=cx+k*dx
+        d.ellipse((x-rx,y-ry,x+rx,y+ry),fill=255,outline=0,width=2)
+        if mood=='happy': d.arc((x-6,y-3,x+6,y+9),200,340,fill=0,width=3)
+        elif mood=='sleep': d.arc((x-6,y-7,x+6,y+3),20,160,fill=0,width=3)
+        else:
+            d.ellipse((x-rx+4,y-ry+3,x+rx-4,y+ry-1),fill=0); d.rectangle((x-2,y-2,x-1,y-1),fill=255)
+def _tongue(img,cx,top,half,h):
+    ell(img,(cx-half,top,cx+half,top+h),tone(10),2)
+    ImageDraw.Draw(img).line((cx,top+2,cx,top+h-6),fill=0)
+def _paw(img,x,y):
+    ell(img,(x-11,y-7,x+11,y+7),255,2)
+    d=ImageDraw.Draw(img)
+    for o in (-3,3): d.line((x+o,y+1,x+o,y+6),fill=0)
+def _collar(img,cx,y,half,h,step):
+    d=ImageDraw.Draw(img)
+    d.rectangle((cx-half,y,cx+half,y+h),fill=255,outline=0,width=2)
+    w=step-2
+    for i,x in enumerate(range(cx-half+2,cx+half-w+2,step)):
+        up=[(x,y+2),(x+w,y+2),(x+w//2,y+h-2)]; down=[(x,y+h-2),(x+w,y+h-2),(x+w//2,y+2)]
+        d.polygon(up if i%2==0 else down,fill=0)
 
-def _dog_body(img,cx,top,w,h):
-    rr(img,(cx-w,top,cx+w,top+h),w//2,255,2)
-    ImageDraw.Draw(img).line((cx-w+6,top+8,cx+w-6,top+8),fill=0,width=5)
-    ell(img,(cx-7,top+9,cx+7,top+23),255,2); sparkle(ImageDraw.Draw(img),cx,top+16,4)
+def _dog_head(img,cx,cy,s,mood):
+    """Head of the young and the grown dog. s is the size, 1 for the grown dog."""
+    skull=_smooth(_both(cx,cy,[(0,-34),(20,-32),(31,-20),(34,0),(30,16),(18,30),(0,34)],s),3)
+    layer(img,skull,255,3); _brindle(img,cx,skull,5,round(95*s*s))
+    _muzzle(img,_both(cx,cy,[(0,-2),(9,1),(14,10),(23,20),(22,32),(13,41),(0,43)],s),2)
+    ey=round(cy-7*s); dx=round(17*s)
+    _dog_eyes(img,cx,ey,dx,8,7,mood)
+    d=ImageDraw.Draw(img)
+    for k in (-1,1):
+        x=cx+k*dx
+        if mood=='hungry': d.line((x-k*8,ey-14,x+k*6,ey-9),fill=0,width=3)
+        else: d.line((x-k*7,ey-11,x+k*6,ey-12),fill=0,width=3)
+    d.polygon(_both(cx,cy,[(0,9),(6,9),(10,13),(4,20),(0,20)],s),fill=0,outline=255)
+    d.line((cx-5*s,cy+12*s,cx-2*s,cy+11*s),fill=255,width=2)
+    d.line((cx,cy+20*s,cx,cy+28*s),fill=255)
+    if mood=='hungry': d.arc((cx-9*s,cy+29*s,cx+9*s,cy+41*s),200,340,fill=255,width=2)
+    else:
+        d.arc((cx-12*s,cy+20*s,cx,cy+32*s),20,110,fill=255); d.arc((cx,cy+20*s,cx+12*s,cy+32*s),70,160,fill=255)
+def _dog_ears(img,cx,cy,s):
+    for k in (-1,1):
+        m=_smooth(_side(cx,cy,[(15,-33),(33,-38),(49,-27),(53,-8),(48,10),(40,-2),(30,-14)],k,s),1.5)
+        layer(img,m,tone(4),3)
+        ImageDraw.Draw(img).line(_side(cx,cy,[(18,-30),(33,-33),(44,-24)],k,s),fill=255,width=2)
+
+def _dog_egg(img,cx,dy):
+    """A rocket with the sleeping dog in the window."""
+    for k in (-1,1): poly(img,[(cx+k*26,104+dy),(cx+k*52,140+dy),(cx+k*22,132+dy)],0,0)
+    m=_smooth([(cx+x,y+dy) for x,y in [(0,20),(18,36),(30,62),(32,104),(20,134),(-20,134),(-32,104),(-30,62),(-18,36)]],4)
+    layer(img,m,255,3); shade(img,m,(-9,-5),10)
+    ell(img,(cx-24,54+dy,cx+24,102+dy),0,3)
+    cy=79+dy
+    skull=_smooth(_both(cx,cy,[(0,-18),(11,-17),(17,-8),(18,3),(14,13),(7,18),(0,19)]),1.5)
+    layer(img,skull,255,0); _brindle(img,cx,skull,5,22)
+    _muzzle(img,_both(cx,cy,[(0,1),(5,2),(9,8),(9,14),(4,18),(0,19)]),1)
+    for k in (-1,1):
+        e=_smooth(_side(cx,cy,[(8,-17),(17,-19),(22,-12),(22,-2),(19,4),(16,-3),(13,-10)],k),1)
+        layer(img,e,tone(4),1)
+    d=ImageDraw.Draw(img)
+    for k in (-1,1):
+        x=cx+k*8; d.ellipse((x-6,cy-7,x+6,cy+3),fill=255); d.arc((x-4,cy-8,x+4,cy),20,160,fill=0,width=2)
+    d.ellipse((cx-3,cy+6,cx+3,cy+10),outline=255); d.line((cx,cy+10,cx,cy+13),fill=255)
+    for x,y,r in [(-14,146,9),(0,152,11),(16,146,8)]: ell(img,(cx+x-r,y+dy-r,cx+x+r,y+dy+r),tone(12),2)
+
+def _dog_puppy(img,cx,dy,mood):
+    cy=80+dy
+    body=_smooth(_both(cx,dy,[(0,100),(16,100),(24,118),(27,140),(20,148),(0,148)]),3)
+    layer(img,body,255,3); _brindle(img,cx,body,11,55)
+    layer(img,_smooth([(cx+x,y+dy) for x,y in [(-10,112),(-3,109),(0,113),(5,109),(11,113),(6,124),(0,131),(-7,122)]],1),255,0)
+    for k in (-1,1):
+        ell(img,(cx+k*30-9,139+dy,cx+k*30+9,151+dy),255,2)
+        leg=_smooth(_side(cx,dy,[(11,128),(21,128),(20,148),(12,148)],k),1)
+        layer(img,leg,255,2); _brindle(img,cx,leg,40+k,7)
+        x=cx+k*16; ell(img,(x-9,142+dy,x+9,155+dy),255,2)
+        for o in (-3,3): ImageDraw.Draw(img).line((x+o,150+dy,x+o,154+dy),fill=0)
+    _puppy_head(img,cx,cy,mood)
+
+def _puppy_head(img,cx,cy,mood,s=1.0):
+    """The puppy's head and collar. s is smaller than 1 where there is little room."""
+    skull=_smooth(_both(cx,cy,[(0,-32),(20,-30),(32,-16),(34,6),(26,22),(14,30),(0,32)],s),3)
+    layer(img,skull,255,3); _brindle(img,cx,skull,5,round(80*s*s))
+    _muzzle(img,_both(cx,cy,[(0,3),(9,6),(17,16),(16,27),(8,33),(0,34)],s),2)
+    ey=round(cy-3*s)
+    _dog_eyes(img,cx,ey,round(16*s),round(9*s),round(9*s),mood)
+    d=ImageDraw.Draw(img)
+    if mood=='hungry':
+        for k in (-1,1): d.line((cx+k*8*s,cy-19*s,cx+k*22*s,cy-14*s),fill=0,width=3)
+    d.polygon(_both(cx,cy,[(0,11),(4,11),(7,14),(3,19),(0,19)],s),fill=0,outline=255)
+    d.line((cx,cy+19*s,cx,cy+24*s),fill=255)
+    if mood=='hungry': d.arc((cx-7*s,cy+25*s,cx+7*s,cy+33*s),200,340,fill=255,width=2)
+    else:
+        d.arc((cx-9*s,cy+17*s,cx,cy+27*s),20,110,fill=255); d.arc((cx,cy+17*s,cx+9*s,cy+27*s),70,160,fill=255)
+    for k in (-1,1):
+        e=_smooth(_side(cx,cy,[(16,-30),(31,-33),(43,-22),(46,-6),(40,8),(34,-2),(27,-16)],k,s),1.5)
+        layer(img,e,tone(4),3)
+        ImageDraw.Draw(img).line(_side(cx,cy,[(19,-27),(31,-29),(39,-20)],k,s),fill=255,width=2)
+    _collar(img,cx,int(cy+34*s),round(18*s),7,7)
+    if mood=='happy': _tongue(img,cx,int(cy+26*s),round(4*s),round(13*s))
+
+def _dog_young(img,cx,dy,mood):
+    s=.9; cy=66+dy
+    body=_smooth(_both(cx,cy,[(0,30),(18,30),(22,46),(31,60),(32,100),(24,108),(0,108)],s),3)
+    layer(img,body,255,3); _brindle(img,cx,body,9,80)
+    layer(img,_smooth([(cx+s*x,cy+s*y) for x,y in [(-14,59),(-5,56),(0,60),(6,56),(15,61),(9,73),(2,82),(-3,77),(-10,71)]],1.5),255,0)
+    for k in (-1,1):
+        h=_smooth(_side(cx,cy,[(20,82),(40,90),(46,104),(40,112),(20,112)],k,s),3)
+        layer(img,h,255,3); _brindle(img,cx,h,20+k,22)
+        ell(img,(cx+k*40-10,152+dy,cx+k*40+10,166+dy),255,2)
+    for k in (-1,1):
+        leg=_smooth(_side(cx,cy,[(11,80),(25,80),(23,108),(13,108)],k,s),1.5)
+        layer(img,leg,255,2); _brindle(img,cx,leg,30+k,12)
+        _paw(img,cx+k*18,163+dy)
+
+def _dog_phones(img,cx,cy,s,mood):
+    """Ears and headphones: the ears in front of the band, the headphones over the ears when happy, none asleep."""
+    if mood=='sleep': _dog_ears(img,cx,cy,s)
+    elif mood=='happy':
+        _dog_ears(img,cx,cy,s)
+        headphones(img,cx,round(cy-2*s),round(44*s),round(42*s),s); _cups(img,cx,round(cy-2*s),round(44*s),s)
+    else:
+        headphones(img,cx,round(cy+4*s),round(39*s),round(45*s),round(.9*s,2)); _dog_ears(img,cx,cy,s)
 
 def dog(img,cx,stage,mood,dy):
-    if stage=='egg':
-        for s in (-1,1): poly(img,[(cx+s*26,104+dy),(cx+s*52,140+dy),(cx+s*22,132+dy)],0,0)
-        m,d=M(); d.polygon([(cx+x,y+dy) for x,y in [(0,20),(18,36),(30,62),(32,104),(20,134),(-20,134),(-32,104),(-30,62),(-18,36)]],fill=255)
-        m=m.filter(ImageFilter.GaussianBlur(4)).point(lambda v:255 if v>120 else 0)
-        layer(img,m,255,3); shade(img,m,(-9,-5),10)
-        ell(img,(cx-20,58+dy,cx+20,98+dy),0,3)
-        d=ImageDraw.Draw(img)
-        for x in (cx-10,cx+10): d.arc((x-6,70+dy,x+6,80+dy),20,160,fill=255,width=2)
-        d.ellipse((cx-4,82+dy,cx+4,87+dy),fill=255)
-        for x,y,r in [(-14,146,9),(0,152,11),(16,146,8)]: ell(img,(cx+x-r,y+dy-r,cx+x+r,y+dy+r),tone(12),2)
-    elif stage=='baby':
-        _dog_body(img,cx,108+dy,17,30)
-        for x in (cx-12,cx+12): ell(img,(x-9,130+dy,x+9,144+dy),255,2)
-        _dog_head(img,cx,92+dy,.72,mood,'open',False)
-    elif stage=='teen':
-        _dog_body(img,cx,112+dy,23,40)
-        for x in (cx-18,cx+18): ell(img,(x-12,142+dy,x+12,160+dy),255,2)
-        _dog_head(img,cx,88+dy,.95,mood,'happy',True)
-        headphones(img,cx,76+dy,41,40,.85); _cups(img,cx,76+dy,41,.85)
+    if stage=='egg': _dog_egg(img,cx,dy)
+    elif stage=='baby': _dog_puppy(img,cx,dy,mood)
     else:
-        _dog_body(img,cx,108+dy,30,50)
-        _dog_head(img,cx,80+dy,1.2,mood,'open',True)
-        headphones(img,cx,64+dy,52,48); _cups(img,cx,64+dy,52,1.0)
+        if stage=='teen':
+            _dog_young(img,cx,dy,mood); s,cy=.9,66+dy
+        else:
+            s,cy=1.0,62+dy
+            body=_smooth(_both(cx,0,[(0,cy+30),(19,cy+30),(23,cy+46),(34,cy+60),(36,160),(0,160)]),3)
+            layer(img,body,255,3); _brindle(img,cx,body,9,120)
+            top=cy+30
+            layer(img,_smooth([(cx+x,top+y) for x,y in [(-15,31),(-5,27),(0,31),(6,27),(16,32),(10,44),(2,52),(-3,47),(-11,42)]],1.5),255,0)
+        _dog_head(img,cx,cy,s,mood)
+        _dog_phones(img,cx,cy,s,mood)
+        _collar(img,cx,int(cy+44*s)+(2 if mood=='happy' and stage=='adult' else 0),23,9,8)
+        if mood=='happy': _tongue(img,cx,int(cy+31*s),round(6*s),round(16*s))
 
 FIGURES={'star':star,'astronaut':astronaut,'planet':planet,'dog':dog}
 
@@ -354,7 +464,8 @@ def welcome_screen(character, language, message, hint_line=True):
     y=60-len(lines)*(size+5)//2
     for i,line in enumerate(lines): _centred(d,y+i*(size+5),line,size)
     layer_=Image.new('L',(W,H),_KEY)
-    FIGURES[character](layer_,132,'baby','happy',44)
+    if character=='dog': _puppy_head(layer_,132,140,'happy',.8)   # only the head fits under the words
+    else: FIGURES[character](layer_,132,'baby','happy',44)
     img.paste(layer_,(0,0),layer_.point(lambda v:0 if v==_KEY else 255))
     d=ImageDraw.Draw(img); d.fontmode='1'
     _corners(d); sparkle(d,58,140,5); sparkle(d,206,134,5)
@@ -440,7 +551,7 @@ def birthday_screen(character, language, name, frame=0):
         _face(img,132,126+hop,11,11,'happy','happy')
         top=89+hop
     else:
-        dy,top={'astronaut':(26,83),'planet':(30,97),'dog':(20,92)}[character]
+        dy,top={'astronaut':(26,83),'planet':(30,97),'dog':(20,80)}[character]
         layer_=Image.new('L',(W,H),_KEY)
         FIGURES[character](layer_,132,'baby','happy',dy+hop)
         img.paste(layer_,(0,0),layer_.point(lambda v:0 if v==_KEY else 255))
